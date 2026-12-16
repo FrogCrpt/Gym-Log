@@ -81,10 +81,9 @@
   .stat-box .lbl { font-size: 0.7rem; color: #9aa4b2; margin-top: 2px; }
   .hint { font-size: 0.8rem; color: #7fb3ff; margin-top: -6px; margin-bottom: 8px; }
   .backup-warn { background: #3a2e1a; color: #ffd166; border: 1px solid #5a4a2a; padding: 10px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 10px; }
+  .body-warn { background: #3a2e1a; color: #ffd166; border: 1px solid #5a4a2a; padding: 10px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 10px; }
   .offline-banner { position: fixed; top: 0; left: 0; right: 0; background: #b33a3a; color: white; font-size: 0.8rem; text-align: center; padding: 6px; z-index: 200; display: none; }
   .offline-banner.show { display: block; }
-
-  /* Custom dropdown */
   .custom-select { width: 100%; padding: 10px 12px; background: #0f1115; border: 1px solid #333a47; border-radius: 8px; color: #e6e6e6; font-size: 1rem; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; min-height: 44px; }
   .custom-select .arrow { color: #9aa4b2; font-size: 0.9rem; }
   .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 300; display: flex; align-items: flex-end; justify-content: center; }
@@ -99,7 +98,7 @@
   .modal-item:active { background: #0f1115; }
   .modal-item .circle { width: 20px; height: 20px; border: 2px solid #9aa4b2; border-radius: 50%; flex: none; }
   .modal-item.selected .circle { border-color: #4f8cff; background: #4f8cff; }
-  .modal-add { padding: 14px 16px; border-top: 1px solid #262b36; color: #4f8cff; font-weight: 700; cursor: pointer; text-align: center; background: #0f1115; border-radius: 0 0 0 0; }
+  .modal-add { padding: 14px 16px; border-top: 1px solid #262b36; color: #4f8cff; font-weight: 700; cursor: pointer; text-align: center; background: #0f1115; }
   .add-form { padding: 14px 16px; border-top: 1px solid #262b36; background: #13171f; display: none; }
   .add-form.show { display: block; }
 </style>
@@ -114,6 +113,7 @@
   <div class="tab active" data-tab="log" onclick="switchTab('log')">Loggen</div>
   <div class="tab" data-tab="workout" onclick="switchTab('workout')">Workout</div>
   <div class="tab" data-tab="templates" onclick="switchTab('templates')">Sjablonen</div>
+  <div class="tab" data-tab="body" onclick="switchTab('body')">Lichaam</div>
   <div class="tab" data-tab="profile" onclick="switchTab('profile')">Profiel</div>
 </div>
 
@@ -208,6 +208,44 @@
   </div>
 </div>
 
+<div id="tab-body" style="display:none">
+  <div id="bodyReminder"></div>
+  <h2>Nieuwe meting</h2>
+  <div class="card">
+    <div class="row">
+      <div><label>Datum</label><input type="date" id="bDate"></div>
+      <div><label>Gewicht (kg)</label><input type="number" id="bWeight" inputmode="decimal" step="0.1" placeholder="75.5"></div>
+    </div>
+    <div class="row">
+      <div><label>Vetpercentage (%)</label><input type="number" id="bFat" inputmode="decimal" step="0.1" placeholder="15"></div>
+      <div><label>Taille (cm)</label><input type="number" id="bWaist" inputmode="decimal" step="0.1" placeholder="80"></div>
+    </div>
+    <div class="row">
+      <div><label>Borst (cm)</label><input type="number" id="bChest" inputmode="decimal" step="0.1" placeholder="100"></div>
+      <div><label>Arm (cm)</label><input type="number" id="bArm" inputmode="decimal" step="0.1" placeholder="35"></div>
+      <div><label>Dijbeen (cm)</label><input type="number" id="bThigh" inputmode="decimal" step="0.1" placeholder="55"></div>
+    </div>
+    <button onclick="saveBodyMeasurement()">➕ Meting opslaan</button>
+  </div>
+
+  <h2>Geschiedenis</h2>
+  <div class="card" id="bodyHistory"><p class="muted">Nog geen metingen.</p></div>
+
+  <h2>Progressie</h2>
+  <div class="card">
+    <label>Kies meting</label>
+    <select id="bodyChartSelect" onchange="drawBodyChart()">
+      <option value="weight">Gewicht (kg)</option>
+      <option value="fat">Vetpercentage (%)</option>
+      <option value="waist">Taille (cm)</option>
+      <option value="chest">Borst (cm)</option>
+      <option value="arm">Arm (cm)</option>
+      <option value="thigh">Dijbeen (cm)</option>
+    </select>
+    <canvas id="bodyChart"></canvas>
+  </div>
+</div>
+
 <div id="tab-profile" style="display:none">
   <h2>Mijn profiel (voor calorieën)</h2>
   <div class="card">
@@ -239,7 +277,7 @@
   <h2>App-info</h2>
   <div class="card">
     <p class="muted" id="swStatus">Service worker status: laden...</p>
-    <p class="muted" style="margin-top:6px">Versie: v9 (custom dropdown)</p>
+    <p class="muted" style="margin-top:6px">Versie: v10 (lichaamsprogressie)</p>
   </div>
 </div>
 
@@ -254,7 +292,6 @@
   <div class="timer-buttons"><button onclick="closeTimer()">Overslaan</button></div>
 </div>
 
-<!-- Custom Exercise Picker Modal -->
 <div id="exercisePickerModal" class="modal-backdrop" style="display:none">
   <div class="modal-sheet">
     <div class="modal-header">
@@ -281,11 +318,13 @@
 
 <script>
 const STORAGE_KEY = 'gymlog_v6';
-const store = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || { entries: [], templates: [], active: null, devices: [], profile: null, lastBackup: null };
+const store = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || { entries: [], templates: [], active: null, devices: [], profile: null, lastBackup: null, body: [] };
+if (!store.body) store.body = [];
 let data = store.entries;
 let templates = store.templates;
 let activeWorkout = store.active;
 let chart = null;
+let bodyChart = null;
 let timerInterval = null;
 let timerRemaining = 0;
 let workoutTimerInterval = null;
@@ -362,15 +401,18 @@ function persist() {
 }
 
 document.getElementById('date').value = new Date().toISOString().slice(0,10);
+document.getElementById('bDate').value = new Date().toISOString().slice(0,10);
 
 function switchTab(name) {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
   document.getElementById('tab-log').style.display = name === 'log' ? 'block' : 'none';
   document.getElementById('tab-workout').style.display = name === 'workout' ? 'block' : 'none';
   document.getElementById('tab-templates').style.display = name === 'templates' ? 'block' : 'none';
+  document.getElementById('tab-body').style.display = name === 'body' ? 'block' : 'none';
   document.getElementById('tab-profile').style.display = name === 'profile' ? 'block' : 'none';
   if (name === 'workout') renderStartSelect();
   if (name === 'templates') { renderTemplateList(); renderDeviceList(); populateMuscleSelects(); }
+  if (name === 'body') { renderBodyReminder(); renderBodyHistory(); drawBodyChart(); }
   if (name === 'profile') { loadProfile(); renderBackupSection(); updateSwStatus(); }
 }
 
@@ -378,7 +420,7 @@ function switchTab(name) {
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     const swCode = `
-      const CACHE_NAME = 'gymlog-v9';
+      const CACHE_NAME = 'gymlog-v10';
       const URLS = ['./', './index.html', './manifest.json', 'https://cdn.jsdelivr.net/npm/chart.js'];
       self.addEventListener('install', e => {
         e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(URLS).catch(() => {})));
@@ -410,7 +452,6 @@ if ('serviceWorker' in navigator) {
     }).catch(err => console.warn('SW failed', err));
   });
 }
-
 function updateSwStatus() {
   const el = document.getElementById('swStatus');
   if (!el) return;
@@ -423,16 +464,10 @@ function updateSwStatus() {
 
 /* ---------- Backup ---------- */
 function getLastBackupDate() { return store.lastBackup ? new Date(store.lastBackup) : null; }
-function daysSinceLastBackup() {
-  const d = getLastBackupDate();
-  if (!d) return null;
-  return Math.floor((Date.now() - d.getTime()) / (1000 * 60 * 60 * 24));
-}
+function daysSinceLastBackup() { const d = getLastBackupDate(); if (!d) return null; return Math.floor((Date.now() - d.getTime()) / (1000*60*60*24)); }
 function renderBackupSection() {
-  const el = document.getElementById('backupSection');
-  if (!el) return;
-  const days = daysSinceLastBackup();
-  let warn = '';
+  const el = document.getElementById('backupSection'); if (!el) return;
+  const days = daysSinceLastBackup(); let warn = '';
   if (days === null) warn = `<div class="backup-warn">⚠ Je hebt nog nooit een backup gemaakt. Maak er nu één aan!</div>`;
   else if (days >= 7) warn = `<div class="backup-warn">⚠ Het is ${days} dagen geleden sinds je laatste backup. Maak er weer één aan.</div>`;
   else warn = `<p class="muted">Laatste backup: ${days === 0 ? 'vandaag' : days + ' dag(en) geleden'} (${getLastBackupDate().toLocaleDateString('nl')}).</p>`;
@@ -440,104 +475,122 @@ function renderBackupSection() {
     <button class="secondary small" style="width:100%; margin-bottom:8px" onclick="manualExport()">⬇ Nu exporteren (backup)</button>
     <button class="secondary small" style="width:100%" onclick="document.getElementById('importFileProfile').click()">⬆ Backup importeren</button>
     <input type="file" id="importFileProfile" accept=".json" style="display:none" onchange="importData(event)">
-    <p class="muted" style="margin-top:10px">Na het afronden van elke workout wordt automatisch een backup gedownload. Je kunt hier ook handmatig een backup maken.</p>
-  `;
+    <p class="muted" style="margin-top:10px">Na het afronden van elke workout wordt automatisch een backup gedownload.</p>`;
 }
 function doExport(filename) {
   const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
-  a.click();
-  store.lastBackup = Date.now();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  store.lastBackup = Date.now(); persist(); renderBackupSection();
+}
+function manualExport() { const now = new Date(); const stamp = now.toISOString().slice(0,10) + '-' + String(now.getHours()).padStart(2,'0') + String(now.getMinutes()).padStart(2,'0'); doExport(`gymlog-backup-${stamp}.json`); }
+function autoExport() { const now = new Date(); const stamp = now.toISOString().slice(0,10) + '-' + String(now.getHours()).padStart(2,'0') + String(now.getMinutes()).padStart(2,'0'); doExport(`gymlog-auto-${stamp}.json`); }
+
+/* ---------- Lichaamsprogressie ---------- */
+function getLastBodyDate() {
+  if (!store.body || !store.body.length) return null;
+  const sorted = [...store.body].sort((a,b) => b.date.localeCompare(a.date));
+  return sorted[0].date;
+}
+function daysSinceLastBody() {
+  const d = getLastBodyDate();
+  if (!d) return null;
+  const last = new Date(d + 'T00:00:00');
+  return Math.floor((Date.now() - last.getTime()) / (1000 * 60 * 60 * 24));
+}
+function renderBodyReminder() {
+  const el = document.getElementById('bodyReminder'); if (!el) return;
+  const days = daysSinceLastBody();
+  if (days === null) {
+    el.innerHTML = `<div class="body-warn">📏 Je hebt nog geen lichaamsmeting gelogd. Voeg je eerste meting toe om je progressie te volgen!</div>`;
+  } else if (days >= 30) {
+    el.innerHTML = `<div class="body-warn">⏰ Het is ${days} dagen geleden sinds je laatste meting. Tijd voor een nieuwe maandelijkse update!</div>`;
+  } else if (days >= 25) {
+    el.innerHTML = `<div class="body-warn">📅 Bijna een maand sinds je laatste meting (${days} dagen). Plan een update in!</div>`;
+  } else {
+    el.innerHTML = `<p class="muted" style="margin-bottom:10px">Laatste meting: ${days === 0 ? 'vandaag' : days + ' dag(en) geleden'} (${getLastBodyDate()}).</p>`;
+  }
+}
+function saveBodyMeasurement() {
+  const date = document.getElementById('bDate').value;
+  if (!date) { alert('Kies een datum.'); return; }
+  const entry = {
+    id: Date.now() + Math.random(),
+    date,
+    weight: parseFloat(document.getElementById('bWeight').value) || null,
+    fat: parseFloat(document.getElementById('bFat').value) || null,
+    waist: parseFloat(document.getElementById('bWaist').value) || null,
+    chest: parseFloat(document.getElementById('bChest').value) || null,
+    arm: parseFloat(document.getElementById('bArm').value) || null,
+    thigh: parseFloat(document.getElementById('bThigh').value) || null
+  };
+  if (!entry.weight && !entry.fat && !entry.waist && !entry.chest && !entry.arm && !entry.thigh) { alert('Vul minstens één meting in.'); return; }
+  store.body.push(entry);
+  if (entry.weight) {
+    if (!store.profile) store.profile = { weight: null, height: null, age: null, gender: 'm', met: 5.0 };
+    store.profile.weight = entry.weight;
+  }
   persist();
-  renderBackupSection();
+  ['bWeight','bFat','bWaist','bChest','bArm','bThigh'].forEach(id => document.getElementById(id).value = '');
+  renderBodyReminder(); renderBodyHistory(); drawBodyChart();
+  alert('Meting opgeslagen!');
 }
-function manualExport() {
-  const now = new Date();
-  const stamp = now.toISOString().slice(0,10) + '-' + String(now.getHours()).padStart(2,'0') + String(now.getMinutes()).padStart(2,'0');
-  doExport(`gymlog-backup-${stamp}.json`);
+function renderBodyHistory() {
+  const el = document.getElementById('bodyHistory'); if (!el) return;
+  if (!store.body.length) { el.innerHTML = '<p class="muted">Nog geen metingen.</p>'; return; }
+  const sorted = [...store.body].sort((a,b) => b.date.localeCompare(a.date));
+  el.innerHTML = sorted.map(e => {
+    const parts = [];
+    if (e.weight) parts.push(`${e.weight}kg`);
+    if (e.fat) parts.push(`${e.fat}% vet`);
+    if (e.waist) parts.push(`taille ${e.waist}cm`);
+    if (e.chest) parts.push(`borst ${e.chest}cm`);
+    if (e.arm) parts.push(`arm ${e.arm}cm`);
+    if (e.thigh) parts.push(`dij ${e.thigh}cm`);
+    return `<div class="log-item"><span>${e.date}</span><span>${parts.join(' · ')} <button class="delete-btn" onclick="deleteBodyEntry(${e.id})">✕</button></span></div>`;
+  }).join('');
 }
-function autoExport() {
-  const now = new Date();
-  const stamp = now.toISOString().slice(0,10) + '-' + String(now.getHours()).padStart(2,'0') + String(now.getMinutes()).padStart(2,'0');
-  doExport(`gymlog-auto-${stamp}.json`);
+function deleteBodyEntry(id) {
+  if (!confirm('Meting verwijderen?')) return;
+  store.body = store.body.filter(e => e.id !== id);
+  persist(); renderBodyReminder(); renderBodyHistory(); drawBodyChart();
+}
+function drawBodyChart() {
+  const sel = document.getElementById('bodyChartSelect'); const canvas = document.getElementById('bodyChart');
+  if (!sel || !canvas) return;
+  const key = sel.value; const ctx = canvas.getContext('2d');
+  if (bodyChart) bodyChart.destroy();
+  const items = store.body.filter(e => e[key]).sort((a,b) => a.date.localeCompare(b.date));
+  if (!items.length) return;
+  const labels = items.map(e => e.date);
+  const vals = items.map(e => e[key]);
+  const labelsMap = { weight: 'Gewicht (kg)', fat: 'Vetpercentage (%)', waist: 'Taille (cm)', chest: 'Borst (cm)', arm: 'Arm (cm)', thigh: 'Dijbeen (cm)' };
+  bodyChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets: [{ label: labelsMap[key] || key, data: vals, borderColor: '#4f8cff', backgroundColor: 'rgba(79,140,255,0.15)', fill: true, tension: 0.25, pointRadius: 4, pointBackgroundColor: '#4f8cff' }]},
+    options: { responsive: true, plugins: { legend: { labels: { color: '#e6e6e6' } } }, scales: { x: { ticks: { color: '#9aa4b2' }, grid: { color: '#262b36' } }, y: { ticks: { color: '#9aa4b2' }, grid: { color: '#262b36' }, beginAtZero: false } } }
+  });
 }
 
 /* ---------- Helpers ---------- */
 function epley1RM(weight, reps) { if (!weight || !reps) return 0; return Math.round((weight * (1 + reps / 30)) * 10) / 10; }
-function getLastSet(exercise) {
-  const l = data.filter(e => e.exercise === exercise && e.type !== 'cardio');
-  if (!l.length) return null;
-  return l.reduce((latest, e) => (e.date > latest.date || (e.date === latest.date && e.id > latest.id)) ? e : latest, l[0]);
-}
-function getLastCardio(exercise) {
-  const l = data.filter(e => e.exercise === exercise && e.type === 'cardio');
-  if (!l.length) return null;
-  return l.reduce((latest, e) => (e.date > latest.date || (e.date === latest.date && e.id > latest.id)) ? e : latest, l[0]);
-}
-function getPR(ex) {
-  const l = data.filter(e => e.exercise === ex && e.type !== 'cardio');
-  if (!l.length) return null;
-  return l.reduce((best, e) => (epley1RM(e.weight, e.reps) > epley1RM(best.weight, best.reps) ? e : best), l[0]);
-}
-function isCardio(exName) {
-  const d = store.devices.find(x => x.name === exName);
-  if (d && d.muscle === 'Cardio') return true;
-  return ["Loopband", "Crosstrainer", "Roeimachine", "Hometrainer", "Stairmaster"].includes(exName);
-}
-function getWeekSummary() {
-  const now = new Date();
-  const day = now.getDay() || 7;
-  const monday = new Date(now); monday.setDate(now.getDate() - day + 1);
-  const mondayStr = monday.toISOString().slice(0,10);
-  const weekEntries = data.filter(e => e.date >= mondayStr);
-  const workouts = new Set(weekEntries.map(e => e.date)).size;
-  const volume = weekEntries.reduce((s, e) => s + (e.type !== 'cardio' ? (e.weight * e.reps * (e.sets || 1)) : 0), 0);
-  return { workouts, volume };
-}
+function getLastSet(exercise) { const l = data.filter(e => e.exercise === exercise && e.type !== 'cardio'); if (!l.length) return null; return l.reduce((latest, e) => (e.date > latest.date || (e.date === latest.date && e.id > latest.id)) ? e : latest, l[0]); }
+function getLastCardio(exercise) { const l = data.filter(e => e.exercise === exercise && e.type === 'cardio'); if (!l.length) return null; return l.reduce((latest, e) => (e.date > latest.date || (e.date === latest.date && e.id > latest.id)) ? e : latest, l[0]); }
+function getPR(ex) { const l = data.filter(e => e.exercise === ex && e.type !== 'cardio'); if (!l.length) return null; return l.reduce((best, e) => (epley1RM(e.weight, e.reps) > epley1RM(best.weight, best.reps) ? e : best), l[0]); }
+function isCardio(exName) { const d = store.devices.find(x => x.name === exName); if (d && d.muscle === 'Cardio') return true; return ["Loopband", "Crosstrainer", "Roeimachine", "Hometrainer", "Stairmaster"].includes(exName); }
+function getWeekSummary() { const now = new Date(); const day = now.getDay() || 7; const monday = new Date(now); monday.setDate(now.getDate() - day + 1); const mondayStr = monday.toISOString().slice(0,10); const weekEntries = data.filter(e => e.date >= mondayStr); const workouts = new Set(weekEntries.map(e => e.date)).size; const volume = weekEntries.reduce((s, e) => s + (e.type !== 'cardio' ? (e.weight * e.reps * (e.sets || 1)) : 0), 0); return { workouts, volume }; }
 function renderWeekSummary() {
-  const el = document.getElementById('weekSummary');
-  if (!el) return;
-  const w = getWeekSummary();
-  const cals = store.profile ? Math.round(w.volume * 0.08) : 0;
-  el.innerHTML = `<div class="muted" style="margin-bottom:8px">Deze week</div>
-    <div class="stat-grid">
-      <div class="stat-box"><div class="num">${w.workouts}</div><div class="lbl">Workouts</div></div>
-      <div class="stat-box"><div class="num">${w.volume.toLocaleString('nl')}</div><div class="lbl">Volume (kg)</div></div>
-      <div class="stat-box"><div class="num">${cals}</div><div class="lbl">~ Kcal</div></div>
-    </div>`;
+  const el = document.getElementById('weekSummary'); if (!el) return;
+  const w = getWeekSummary(); const cals = store.profile ? Math.round(w.volume * 0.08) : 0;
+  el.innerHTML = `<div class="muted" style="margin-bottom:8px">Deze week</div><div class="stat-grid"><div class="stat-box"><div class="num">${w.workouts}</div><div class="lbl">Workouts</div></div><div class="stat-box"><div class="num">${w.volume.toLocaleString('nl')}</div><div class="lbl">Volume (kg)</div></div><div class="stat-box"><div class="num">${cals}</div><div class="lbl">~ Kcal</div></div></div>`;
 }
 
 /* ---------- Profiel ---------- */
-function loadProfile() {
-  if (store.profile) {
-    document.getElementById('pWeight').value = store.profile.weight || '';
-    document.getElementById('pHeight').value = store.profile.height || '';
-    document.getElementById('pAge').value = store.profile.age || '';
-    document.getElementById('pGender').value = store.profile.gender || 'm';
-    document.getElementById('pMet').value = store.profile.met || '5.0';
-  }
-}
-function saveProfile() {
-  store.profile = {
-    weight: parseFloat(document.getElementById('pWeight').value) || null,
-    height: parseFloat(document.getElementById('pHeight').value) || null,
-    age: parseInt(document.getElementById('pAge').value) || null,
-    gender: document.getElementById('pGender').value,
-    met: parseFloat(document.getElementById('pMet').value) || 5.0
-  };
-  persist(); alert('Profiel opgeslagen!'); renderWeekSummary();
-}
-function estimateCalories(durationSeconds, metOverride) {
-  if (!store.profile || !store.profile.weight || !durationSeconds) return 0;
-  const met = metOverride || store.profile.met || 5.0;
-  return Math.round((met * 3.5 * store.profile.weight / 200) * (durationSeconds / 60));
-}
+function loadProfile() { if (store.profile) { document.getElementById('pWeight').value = store.profile.weight || ''; document.getElementById('pHeight').value = store.profile.height || ''; document.getElementById('pAge').value = store.profile.age || ''; document.getElementById('pGender').value = store.profile.gender || 'm'; document.getElementById('pMet').value = store.profile.met || '5.0'; } }
+function saveProfile() { store.profile = { weight: parseFloat(document.getElementById('pWeight').value) || null, height: parseFloat(document.getElementById('pHeight').value) || null, age: parseInt(document.getElementById('pAge').value) || null, gender: document.getElementById('pGender').value, met: parseFloat(document.getElementById('pMet').value) || 5.0 }; persist(); alert('Profiel opgeslagen!'); renderWeekSummary(); }
+function estimateCalories(durationSeconds, metOverride) { if (!store.profile || !store.profile.weight || !durationSeconds) return 0; const met = metOverride || store.profile.met || 5.0; return Math.round((met * 3.5 * store.profile.weight / 200) * (durationSeconds / 60)); }
 
 /* ---------- Custom Exercise Picker ---------- */
 let pickerContext = 'log';
-
 function openExercisePicker(context) {
   pickerContext = context || 'log';
   document.getElementById('pickerSearch').value = '';
@@ -546,281 +599,116 @@ function openExercisePicker(context) {
   document.getElementById('pickerNewName').value = '';
   document.getElementById('pickerNewMuscle').innerHTML = MUSCLE_GROUPS.map(m => `<option value="${m}">${m}</option>`).join('');
   document.getElementById('pickerNewMuscle').value = currentLogMuscle;
-  
   renderPickerList();
   document.getElementById('exercisePickerModal').style.display = 'flex';
 }
-
-function closeExercisePicker() {
-  document.getElementById('exercisePickerModal').style.display = 'none';
-}
-
+function closeExercisePicker() { document.getElementById('exercisePickerModal').style.display = 'none'; }
 function renderPickerList(filterText = '') {
-  const list = document.getElementById('pickerList');
-  const q = filterText.toLowerCase().trim();
+  const list = document.getElementById('pickerList'); const q = filterText.toLowerCase().trim();
   let items = store.devices.filter(d => d.muscle === currentLogMuscle);
   if (q) items = items.filter(d => d.name.toLowerCase().includes(q));
-  
-  if (!items.length) {
-    list.innerHTML = '<p class="muted" style="padding:14px 0">Geen oefeningen gevonden.</p>';
-    return;
-  }
-  list.innerHTML = items.map(d => `
-    <div class="modal-item ${d.name === currentSelectedExercise ? 'selected' : ''}" onclick="selectExerciseFromPicker('${escapeHtml(d.name).replace(/'/g, "\\'")}')">
-      <span>${escapeHtml(d.name)}</span>
-      <span class="circle"></span>
-    </div>
-  `).join('');
+  if (!items.length) { list.innerHTML = '<p class="muted" style="padding:14px 0">Geen oefeningen gevonden.</p>'; return; }
+  list.innerHTML = items.map(d => `<div class="modal-item ${d.name === currentSelectedExercise ? 'selected' : ''}" onclick="selectExerciseFromPicker('${escapeHtml(d.name).replace(/'/g, "\\'")}')"><span>${escapeHtml(d.name)}</span><span class="circle"></span></div>`).join('');
 }
-
-function filterPickerList() {
-  const q = document.getElementById('pickerSearch').value;
-  renderPickerList(q);
-}
-
-function selectExerciseFromPicker(name) {
-  currentSelectedExercise = name;
-  document.getElementById('logExerciseLabel').textContent = name;
-  closeExercisePicker();
-  updateLastHint();
-  renderLogSetRows();
-}
-
-function toggleAddForm() {
-  const form = document.getElementById('pickerAddForm');
-  const btn = document.getElementById('pickerAddBtn');
-  if (form.classList.contains('show')) {
-    form.classList.remove('show');
-    btn.style.display = 'block';
-  } else {
-    form.classList.add('show');
-    btn.style.display = 'none';
-  }
-}
-
+function filterPickerList() { renderPickerList(document.getElementById('pickerSearch').value); }
+function selectExerciseFromPicker(name) { currentSelectedExercise = name; document.getElementById('logExerciseLabel').textContent = name; closeExercisePicker(); updateLastHint(); renderLogSetRows(); }
+function toggleAddForm() { const form = document.getElementById('pickerAddForm'); const btn = document.getElementById('pickerAddBtn'); if (form.classList.contains('show')) { form.classList.remove('show'); btn.style.display = 'block'; } else { form.classList.add('show'); btn.style.display = 'none'; } }
 function saveNewExerciseFromPicker() {
-  const name = document.getElementById('pickerNewName').value.trim();
-  const muscle = document.getElementById('pickerNewMuscle').value;
+  const name = document.getElementById('pickerNewName').value.trim(); const muscle = document.getElementById('pickerNewMuscle').value;
   if (!name) { alert('Vul een naam in.'); return; }
   if (store.devices.some(d => d.name.toLowerCase() === name.toLowerCase())) { alert('Bestaat al.'); return; }
-  store.devices.push({ name, muscle });
-  persist();
-  renderDeviceList();
-  currentLogMuscle = muscle;
-  renderLogMuscleTabs();
-  currentSelectedExercise = name;
+  store.devices.push({ name, muscle }); persist(); renderDeviceList();
+  currentLogMuscle = muscle; renderLogMuscleTabs(); currentSelectedExercise = name;
   document.getElementById('logExerciseLabel').textContent = name;
-  closeExercisePicker();
-  updateLastHint();
-  renderLogSetRows();
+  closeExercisePicker(); updateLastHint(); renderLogSetRows();
   alert(`"${name}" toegevoegd!`);
 }
 
 /* ---------- Loggen ---------- */
-function populateMuscleSelects() {
-  const el = document.getElementById('newDeviceMuscle');
-  if (el) el.innerHTML = MUSCLE_GROUPS.map(m => `<option value="${m}">${m}</option>`).join('');
-}
-function renderLogMuscleTabs() {
-  const wrap = document.getElementById('logMuscleTabs');
-  if (!wrap) return;
-  wrap.innerHTML = MUSCLE_GROUPS.map(m => `<button class="muscle-tab ${m === currentLogMuscle ? 'active' : ''}" onclick="setLogMuscle('${m}')">${m}</button>`).join('');
-  renderLogExerciseSelect();
-}
-function setLogMuscle(m) {
-  currentLogMuscle = m;
-  renderLogMuscleTabs();
-}
+function populateMuscleSelects() { const el = document.getElementById('newDeviceMuscle'); if (el) el.innerHTML = MUSCLE_GROUPS.map(m => `<option value="${m}">${m}</option>`).join(''); }
+function renderLogMuscleTabs() { const wrap = document.getElementById('logMuscleTabs'); if (!wrap) return; wrap.innerHTML = MUSCLE_GROUPS.map(m => `<button class="muscle-tab ${m === currentLogMuscle ? 'active' : ''}" onclick="setLogMuscle('${m}')">${m}</button>`).join(''); renderLogExerciseSelect(); }
+function setLogMuscle(m) { currentLogMuscle = m; renderLogMuscleTabs(); }
 function renderLogExerciseSelect() {
   const filtered = store.devices.filter(d => d.muscle === currentLogMuscle);
-  if (!filtered.some(d => d.name === currentSelectedExercise)) {
-    currentSelectedExercise = filtered.length ? filtered[0].name : '';
-  }
-  const label = document.getElementById('logExerciseLabel');
-  if (label) label.textContent = currentSelectedExercise || 'Kies oefening...';
-  updateLastHint();
-  refreshLogRowPlaceholders();
+  if (!filtered.some(d => d.name === currentSelectedExercise)) currentSelectedExercise = filtered.length ? filtered[0].name : '';
+  const label = document.getElementById('logExerciseLabel'); if (label) label.textContent = currentSelectedExercise || 'Kies oefening...';
+  updateLastHint(); refreshLogRowPlaceholders();
 }
 function updateLastHint() {
-  const ex = currentSelectedExercise;
-  const el = document.getElementById('lastHint');
-  if (!el) return;
+  const ex = currentSelectedExercise; const el = document.getElementById('lastHint'); if (!el) return;
   if (!ex) { el.textContent = ''; return; }
-  if (isCardio(ex)) {
-    const last = getLastCardio(ex);
-    el.textContent = last ? `Vorige keer: ${last.duration} min · ${last.distance} km${last.incline ? ` · ${last.incline}%` : ''}` : '';
-    return;
-  }
-  const last = getLastSet(ex);
-  const pr = getPR(ex);
-  let txt = '';
+  if (isCardio(ex)) { const last = getLastCardio(ex); el.textContent = last ? `Vorige keer: ${last.duration} min · ${last.distance} km${last.incline ? ` · ${last.incline}%` : ''}` : ''; return; }
+  const last = getLastSet(ex); const pr = getPR(ex); let txt = '';
   if (last) txt += `Vorige keer: ${last.weight} kg × ${last.reps} (${last.date})`;
   if (pr) txt += (txt ? ' · ' : '') + `Beste 1RM: ~${epley1RM(pr.weight, pr.reps)} kg`;
   el.textContent = txt;
 }
 function refreshLogRowPlaceholders() {
   const ex = currentSelectedExercise;
-  if (isCardio(ex)) {
-    const last = getLastCardio(ex);
-    document.querySelectorAll('#logSetRows .set-line:not(.done)').forEach(line => {
-      if (last && line.querySelector('.ldur')) {
-        if (!line.querySelector('.ldur').value) line.querySelector('.ldur').placeholder = last.duration;
-        if (!line.querySelector('.ldist').value) line.querySelector('.ldist').placeholder = last.distance;
-        if (line.querySelector('.linc') && last.incline && !line.querySelector('.linc').value) line.querySelector('.linc').placeholder = last.incline;
-      }
-    });
-    return;
-  }
-  const last = getLastSet(ex);
-  document.querySelectorAll('#logSetRows .set-line:not(.done)').forEach(line => {
-    const wIn = line.querySelector('.lw'); const rIn = line.querySelector('.lr');
-    if (last && wIn && rIn) { if (!wIn.value) wIn.placeholder = last.weight; if (!rIn.value) rIn.placeholder = last.reps; }
-  });
+  if (isCardio(ex)) { const last = getLastCardio(ex); document.querySelectorAll('#logSetRows .set-line:not(.done)').forEach(line => { if (last && line.querySelector('.ldur')) { if (!line.querySelector('.ldur').value) line.querySelector('.ldur').placeholder = last.duration; if (!line.querySelector('.ldist').value) line.querySelector('.ldist').placeholder = last.distance; if (line.querySelector('.linc') && last.incline && !line.querySelector('.linc').value) line.querySelector('.linc').placeholder = last.incline; } }); return; }
+  const last = getLastSet(ex); document.querySelectorAll('#logSetRows .set-line:not(.done)').forEach(line => { const wIn = line.querySelector('.lw'); const rIn = line.querySelector('.lr'); if (last && wIn && rIn) { if (!wIn.value) wIn.placeholder = last.weight; if (!rIn.value) rIn.placeholder = last.reps; } });
 }
 function renderLogSetRows() {
-  const ex = currentSelectedExercise;
-  const rows = document.getElementById('logSetRows');
-  const label = document.getElementById('logSetsLabel');
-  if (!rows || !label) return;
-  if (isCardio(ex)) label.textContent = 'Cardio (duur in min, afstand in km' + (ex === 'Loopband' ? ', helling in %' : '') + ')';
-  else label.textContent = 'Sets (vul kg en reps in, tik op +)';
-  rows.innerHTML = '';
-  addLogSetRow();
+  const ex = currentSelectedExercise; const rows = document.getElementById('logSetRows'); const label = document.getElementById('logSetsLabel'); if (!rows || !label) return;
+  if (isCardio(ex)) label.textContent = 'Cardio (duur in min, afstand in km' + (ex === 'Loopband' ? ', helling in %' : '') + ')'; else label.textContent = 'Sets (vul kg en reps in, tik op +)';
+  rows.innerHTML = ''; addLogSetRow();
 }
 function addLogSetRow() {
-  const wrap = document.getElementById('logSetRows');
-  if (!wrap) return;
-  const ex = currentSelectedExercise;
-  const line = document.createElement('div');
-  line.className = 'set-line';
+  const wrap = document.getElementById('logSetRows'); if (!wrap) return;
+  const ex = currentSelectedExercise; const line = document.createElement('div'); line.className = 'set-line';
   if (isCardio(ex)) {
-    const last = getLastCardio(ex);
-    const durPh = last ? last.duration : 'Min';
-    const distPh = last ? last.distance : 'Km';
-    const incPh = (last && last.incline) ? last.incline : '%';
-    const showIncline = ex === 'Loopband';
-    line.innerHTML = `
-      <div><input type="number" placeholder="${durPh}" step="1" class="ldur"></div>
-      <div><input type="number" placeholder="${distPh}" step="0.1" class="ldist"></div>
-      ${showIncline ? `<div><input type="number" placeholder="${incPh}" step="0.5" class="linc"></div>` : ''}
-      <button class="plus-btn" onclick="confirmLogCardio(this)">+</button>
-    `;
+    const last = getLastCardio(ex); const durPh = last ? last.duration : 'Min'; const distPh = last ? last.distance : 'Km'; const incPh = (last && last.incline) ? last.incline : '%'; const showIncline = ex === 'Loopband';
+    line.innerHTML = `<div><input type="number" placeholder="${durPh}" step="1" class="ldur"></div><div><input type="number" placeholder="${distPh}" step="0.1" class="ldist"></div>${showIncline ? `<div><input type="number" placeholder="${incPh}" step="0.5" class="linc"></div>` : ''}<button class="plus-btn" onclick="confirmLogCardio(this)">+</button>`;
   } else {
-    const last = getLastSet(ex);
-    const wPh = last ? last.weight : 'Gewicht';
-    const rPh = last ? last.reps : 'Reps';
-    line.innerHTML = `
-      <div><input type="number" placeholder="${wPh}" step="0.5" class="lw"></div>
-      <div><input type="number" placeholder="${rPh}" class="lr"></div>
-      <button class="copy-btn" title="Zelfde als vorige" onclick="copyLastInto(this)">⧉</button>
-      <button class="plus-btn" onclick="confirmLogRow(this)">+</button>
-    `;
+    const last = getLastSet(ex); const wPh = last ? last.weight : 'Gewicht'; const rPh = last ? last.reps : 'Reps';
+    line.innerHTML = `<div><input type="number" placeholder="${wPh}" step="0.5" class="lw"></div><div><input type="number" placeholder="${rPh}" class="lr"></div><button class="copy-btn" title="Zelfde als vorige" onclick="copyLastInto(this)">⧉</button><button class="plus-btn" onclick="confirmLogRow(this)">+</button>`;
   }
   wrap.appendChild(line);
 }
-function copyLastInto(btn) {
-  const ex = currentSelectedExercise;
-  const last = getLastSet(ex);
-  if (!last) { alert('Geen vorige set gevonden voor deze oefening.'); return; }
-  const line = btn.parentElement;
-  line.querySelector('.lw').value = last.weight;
-  line.querySelector('.lr').value = last.reps;
-}
+function copyLastInto(btn) { const ex = currentSelectedExercise; const last = getLastSet(ex); if (!last) { alert('Geen vorige set gevonden voor deze oefening.'); return; } const line = btn.parentElement; line.querySelector('.lw').value = last.weight; line.querySelector('.lr').value = last.reps; }
 function confirmLogRow(btn) {
-  const line = btn.parentElement;
-  const w = parseFloat(line.querySelector('.lw').value);
-  const reps = parseInt(line.querySelector('.lr').value);
-  const exercise = currentSelectedExercise;
-  const date = document.getElementById('date').value;
+  const line = btn.parentElement; const w = parseFloat(line.querySelector('.lw').value); const reps = parseInt(line.querySelector('.lr').value); const exercise = currentSelectedExercise; const date = document.getElementById('date').value;
   if (!exercise || !date) { alert('Kies oefening en datum.'); return; }
   if (isNaN(w) || isNaN(reps)) { alert('Vul gewicht en reps in.'); return; }
-  data.push({ id: Date.now() + Math.random(), exercise, weight: w, reps, sets: 1, date });
-  persist(); renderAll();
-  line.classList.add('done');
-  line.querySelector('.lw').disabled = true;
-  line.querySelector('.lr').disabled = true;
-  btn.textContent = '✓'; btn.onclick = null;
-  addLogSetRow(); updateLastHint();
-  setTimeout(() => window.scrollBy(0, 50), 50);
+  data.push({ id: Date.now() + Math.random(), exercise, weight: w, reps, sets: 1, date }); persist(); renderAll();
+  line.classList.add('done'); line.querySelector('.lw').disabled = true; line.querySelector('.lr').disabled = true; btn.textContent = '✓'; btn.onclick = null;
+  addLogSetRow(); updateLastHint(); setTimeout(() => window.scrollBy(0, 50), 50);
 }
 function confirmLogCardio(btn) {
-  const line = btn.parentElement;
-  const dur = parseFloat(line.querySelector('.ldur').value);
-  const dist = parseFloat(line.querySelector('.ldist').value);
-  const incEl = line.querySelector('.linc');
-  const inc = incEl ? parseFloat(incEl.value) || null : null;
-  const exercise = currentSelectedExercise;
-  const date = document.getElementById('date').value;
+  const line = btn.parentElement; const dur = parseFloat(line.querySelector('.ldur').value); const dist = parseFloat(line.querySelector('.ldist').value); const incEl = line.querySelector('.linc'); const inc = incEl ? parseFloat(incEl.value) || null : null; const exercise = currentSelectedExercise; const date = document.getElementById('date').value;
   if (!exercise || !date) { alert('Kies oefening en datum.'); return; }
   if (isNaN(dur) || isNaN(dist)) { alert('Vul duur en afstand in.'); return; }
-  data.push({ id: Date.now() + Math.random(), exercise, type: 'cardio', duration: dur, distance: dist, incline: inc, date });
-  persist(); renderAll();
-  line.classList.add('done');
-  line.querySelectorAll('input').forEach(i => i.disabled = true);
-  btn.textContent = '✓'; btn.onclick = null;
-  addLogSetRow(); updateLastHint();
-  setTimeout(() => window.scrollBy(0, 50), 50);
+  data.push({ id: Date.now() + Math.random(), exercise, type: 'cardio', duration: dur, distance: dist, incline: inc, date }); persist(); renderAll();
+  line.classList.add('done'); line.querySelectorAll('input').forEach(i => i.disabled = true); btn.textContent = '✓'; btn.onclick = null;
+  addLogSetRow(); updateLastHint(); setTimeout(() => window.scrollBy(0, 50), 50);
 }
-function clearCurrentLog() {
-  if (!confirm('Huidige invoerregels leegmaken?')) return;
-  document.getElementById('logSetRows').innerHTML = '';
-  addLogSetRow();
-  updateLastHint();
-}
+function clearCurrentLog() { if (!confirm('Huidige invoerregels leegmaken?')) return; document.getElementById('logSetRows').innerHTML = ''; addLogSetRow(); updateLastHint(); }
 
 /* ---------- PR's / grafiek / historie ---------- */
 function deleteEntry(id) { if (!confirm('Verwijderen?')) return; data = data.filter(e => e.id !== id); persist(); renderAll(); }
 function getExercises() { return [...new Set(data.map(e => e.exercise))].sort(); }
 function renderAll() { renderPRs(); renderHistory(); renderChartSelect(); drawChart(); renderLogMuscleTabs(); renderWeekSummary(); renderLogSetRows(); }
-
 function renderPRs() {
-  const el = document.getElementById('prList');
-  if (!el) return;
-  const exs = getExercises().filter(ex => !isCardio(ex));
-  if (!exs.length) { el.innerHTML = '<p class="muted">Nog geen data.</p>'; return; }
-  el.innerHTML = exs.map(ex => {
-    const pr = getPR(ex);
-    if (!pr) return '';
-    return `<div class="log-item"><span>${escapeHtml(ex)}</span><span><strong>${pr.weight} kg</strong> × ${pr.reps} <span class="pr-badge">PR</span><span class="rm-badge">~${epley1RM(pr.weight, pr.reps)}kg 1RM</span></span></div>`;
-  }).join('');
+  const el = document.getElementById('prList'); if (!el) return;
+  const exs = getExercises().filter(ex => !isCardio(ex)); if (!exs.length) { el.innerHTML = '<p class="muted">Nog geen data.</p>'; return; }
+  el.innerHTML = exs.map(ex => { const pr = getPR(ex); if (!pr) return ''; return `<div class="log-item"><span>${escapeHtml(ex)}</span><span><strong>${pr.weight} kg</strong> × ${pr.reps} <span class="pr-badge">PR</span><span class="rm-badge">~${epley1RM(pr.weight, pr.reps)}kg 1RM</span></span></div>`; }).join('');
 }
 function renderHistory() {
-  const el = document.getElementById('history');
-  if (!el) return;
+  const el = document.getElementById('history'); if (!el) return;
   if (!data.length) { el.innerHTML = '<p class="muted">Nog geen data.</p>'; return; }
   const sorted = [...data].sort((a,b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 20);
-  el.innerHTML = sorted.map(e => {
-    if (e.type === 'cardio') return `<div class="log-item"><span>${escapeHtml(e.exercise)} <span class="muted">${e.date}</span></span><span>${e.duration}min · ${e.distance}km${e.incline ? ` · ${e.incline}%` : ''} <button class="delete-btn" onclick="deleteEntry(${e.id})">✕</button></span></div>`;
-    return `<div class="log-item"><span>${escapeHtml(e.exercise)} <span class="muted">${e.date}</span></span><span>${e.weight}kg × ${e.reps} <button class="delete-btn" onclick="deleteEntry(${e.id})">✕</button></span></div>`;
-  }).join('');
+  el.innerHTML = sorted.map(e => { if (e.type === 'cardio') return `<div class="log-item"><span>${escapeHtml(e.exercise)} <span class="muted">${e.date}</span></span><span>${e.duration}min · ${e.distance}km${e.incline ? ` · ${e.incline}%` : ''} <button class="delete-btn" onclick="deleteEntry(${e.id})">✕</button></span></div>`; return `<div class="log-item"><span>${escapeHtml(e.exercise)} <span class="muted">${e.date}</span></span><span>${e.weight}kg × ${e.reps} <button class="delete-btn" onclick="deleteEntry(${e.id})">✕</button></span></div>`; }).join('');
 }
-function renderChartSelect() {
-  const sel = document.getElementById('chartSelect'); if (!sel) return;
-  const exs = getExercises().filter(ex => !isCardio(ex)); const cur = sel.value;
-  sel.innerHTML = exs.map(ex => `<option value="${escapeHtml(ex)}">${escapeHtml(ex)}</option>`).join('');
-  if (exs.includes(cur)) sel.value = cur;
-}
+function renderChartSelect() { const sel = document.getElementById('chartSelect'); if (!sel) return; const exs = getExercises().filter(ex => !isCardio(ex)); const cur = sel.value; sel.innerHTML = exs.map(ex => `<option value="${escapeHtml(ex)}">${escapeHtml(ex)}</option>`).join(''); if (exs.includes(cur)) sel.value = cur; }
 function drawChart() {
-  const sel = document.getElementById('chartSelect'); const canvas = document.getElementById('chart');
-  if (!sel || !canvas) return;
-  const exercise = sel.value; const ctx = canvas.getContext('2d');
-  if (chart) chart.destroy(); if (!exercise) return;
-  const byDate = {};
-  data.filter(e => e.exercise === exercise && e.type !== 'cardio').forEach(e => {
-    const rm = epley1RM(e.weight, e.reps);
-    if (!byDate[e.date] || rm > byDate[e.date].rm) byDate[e.date] = { w: e.weight, rm };
-  });
-  const dates = Object.keys(byDate).sort();
-  const weights = dates.map(d => byDate[d].w);
-  const rms = dates.map(d => byDate[d].rm);
-  chart = new Chart(ctx, {
-    type: 'line',
-    data: { labels: dates, datasets: [
-      { label: `${exercise} (kg)`, data: weights, borderColor: '#4f8cff', backgroundColor: 'rgba(79,140,255,0.15)', fill: true, tension: 0.25, pointRadius: 4, pointBackgroundColor: '#4f8cff' },
-      { label: `1RM schatting (kg)`, data: rms, borderColor: '#ffd166', backgroundColor: 'transparent', borderDash: [5,4], tension: 0.25, pointRadius: 3, pointBackgroundColor: '#ffd166' }
-    ]},
-    options: { responsive: true, plugins: { legend: { labels: { color: '#e6e6e6' } } }, scales: { x: { ticks: { color: '#9aa4b2' }, grid: { color: '#262b36' } }, y: { ticks: { color: '#9aa4b2' }, grid: { color: '#262b36' }, beginAtZero: false } } }
-  });
+  const sel = document.getElementById('chartSelect'); const canvas = document.getElementById('chart'); if (!sel || !canvas) return;
+  const exercise = sel.value; const ctx = canvas.getContext('2d'); if (chart) chart.destroy(); if (!exercise) return;
+  const byDate = {}; data.filter(e => e.exercise === exercise && e.type !== 'cardio').forEach(e => { const rm = epley1RM(e.weight, e.reps); if (!byDate[e.date] || rm > byDate[e.date].rm) byDate[e.date] = { w: e.weight, rm }; });
+  const dates = Object.keys(byDate).sort(); const weights = dates.map(d => byDate[d].w); const rms = dates.map(d => byDate[d].rm);
+  chart = new Chart(ctx, { type: 'line', data: { labels: dates, datasets: [
+    { label: `${exercise} (kg)`, data: weights, borderColor: '#4f8cff', backgroundColor: 'rgba(79,140,255,0.15)', fill: true, tension: 0.25, pointRadius: 4, pointBackgroundColor: '#4f8cff' },
+    { label: `1RM schatting (kg)`, data: rms, borderColor: '#ffd166', backgroundColor: 'transparent', borderDash: [5,4], tension: 0.25, pointRadius: 3, pointBackgroundColor: '#ffd166' }
+  ]}, options: { responsive: true, plugins: { legend: { labels: { color: '#e6e6e6' } } }, scales: { x: { ticks: { color: '#9aa4b2' }, grid: { color: '#262b36' } }, y: { ticks: { color: '#9aa4b2' }, grid: { color: '#262b36' }, beginAtZero: false } } } });
 }
 
 /* ---------- Apparaten ---------- */
@@ -828,197 +716,86 @@ function renderDeviceList() {
   const el = document.getElementById('deviceList'); if (!el) return;
   if (!store.devices.length) { el.innerHTML = '<p class="muted">Geen oefeningen.</p>'; return; }
   let html = '';
-  MUSCLE_GROUPS.forEach(mg => {
-    const list = store.devices.filter(d => d.muscle === mg);
-    if (!list.length) return;
-    html += `<div class="muted" style="margin-top:10px; font-weight:700; color:#4f8cff">${mg} (${list.length})</div>`;
-    html += list.map(d => {
-      const idx = store.devices.indexOf(d);
-      return `<div class="log-item"><span>${escapeHtml(d.name)}</span><button class="delete-btn" onclick="removeDevice(${idx})">✕</button></div>`;
-    }).join('');
-  });
+  MUSCLE_GROUPS.forEach(mg => { const list = store.devices.filter(d => d.muscle === mg); if (!list.length) return; html += `<div class="muted" style="margin-top:10px; font-weight:700; color:#4f8cff">${mg} (${list.length})</div>`; html += list.map(d => { const idx = store.devices.indexOf(d); return `<div class="log-item"><span>${escapeHtml(d.name)}</span><button class="delete-btn" onclick="removeDevice(${idx})">✕</button></div>`; }).join(''); });
   el.innerHTML = html;
 }
-function addDevice() {
-  const input = document.getElementById('newDeviceName'); const name = input.value.trim();
-  const muscle = document.getElementById('newDeviceMuscle').value;
-  if (!name) return; if (store.devices.some(d => d.name.toLowerCase() === name.toLowerCase())) { alert('Bestaat al.'); return; }
-  store.devices.push({ name, muscle }); input.value = ''; persist(); renderDeviceList(); renderLogExerciseSelect();
-  alert(`"${name}" toegevoegd onder ${muscle}!`);
-}
-function removeDevice(index) {
-  const name = store.devices[index].name;
-  if (!confirm(`"${name}" verwijderen?`)) return;
-  store.devices.splice(index, 1); persist(); renderDeviceList(); renderLogExerciseSelect();
-}
-function resetDevices() {
-  if (!confirm('Standaardlijst herstellen? Eigen toevoegingen gaan verloren.')) return;
-  store.devices = DEFAULT_DEVICES.map(d => ({ ...d }));
-  persist(); renderDeviceList(); renderLogExerciseSelect();
-}
-function quickAddExercise(context) {
-  const name = prompt('Naam van de nieuwe oefening:');
-  if (!name || !name.trim()) return;
-  const trimmed = name.trim();
-  if (store.devices.some(d => d.name.toLowerCase() === trimmed.toLowerCase())) { alert('Bestaat al.'); return; }
-  const muscle = prompt('Spiergroep (Borst, Rug, Benen, Schouders, Armen, Buik, Cardio):', currentLogMuscle);
-  if (!muscle || !MUSCLE_GROUPS.includes(muscle)) { alert('Ongeldige spiergroep.'); return; }
-  store.devices.push({ name: trimmed, muscle });
-  persist(); renderDeviceList();
-  alert(`"${trimmed}" toegevoegd onder ${muscle}!`);
-}
+function addDevice() { const input = document.getElementById('newDeviceName'); const name = input.value.trim(); const muscle = document.getElementById('newDeviceMuscle').value; if (!name) return; if (store.devices.some(d => d.name.toLowerCase() === name.toLowerCase())) { alert('Bestaat al.'); return; } store.devices.push({ name, muscle }); input.value = ''; persist(); renderDeviceList(); renderLogExerciseSelect(); alert(`"${name}" toegevoegd onder ${muscle}!`); }
+function removeDevice(index) { const name = store.devices[index].name; if (!confirm(`"${name}" verwijderen?`)) return; store.devices.splice(index, 1); persist(); renderDeviceList(); renderLogExerciseSelect(); }
+function resetDevices() { if (!confirm('Standaardlijst herstellen? Eigen toevoegingen gaan verloren.')) return; store.devices = DEFAULT_DEVICES.map(d => ({ ...d })); persist(); renderDeviceList(); renderLogExerciseSelect(); }
 
 /* ---------- Sjablonen ---------- */
 function addTplExercise(prefillName, prefillMuscle) {
   const wrap = document.getElementById('tplExercises'); if (!wrap) return;
-  const row = document.createElement('div');
-  row.className = 'exercise-row';
+  const row = document.createElement('div'); row.className = 'exercise-row';
   const m = prefillMuscle || MUSCLE_GROUPS[0];
   const filtered = store.devices.filter(d => d.muscle === m);
   const opts = filtered.map(d => `<option value="${escapeHtml(d.name)}" ${d.name === prefillName ? 'selected' : ''}>${escapeHtml(d.name)}</option>`).join('');
   row.innerHTML = `<select class="ex-muscle" onchange="updateRowExerciseOptions(this)">${MUSCLE_GROUPS.map(g => `<option value="${g}" ${g === m ? 'selected' : ''}>${g}</option>`).join('')}</select><select class="ex-name">${opts || '<option value="">Geen</option>'}</select><input type="number" placeholder="Sets" class="ex-sets num" value="3" min="1"><input type="number" placeholder="Rust" class="ex-rest num" value="90" min="15" step="15"><button class="rm" onclick="this.parentElement.remove()">✕</button>`;
   wrap.appendChild(row);
 }
-function updateRowExerciseOptions(selectEl) {
-  const row = selectEl.parentElement; const muscle = selectEl.value; const nameSel = row.querySelector('.ex-name');
-  nameSel.innerHTML = store.devices.filter(d => d.muscle === muscle).map(d => `<option value="${escapeHtml(d.name)}">${escapeHtml(d.name)}</option>`).join('') || '<option value="">Geen</option>';
-}
+function updateRowExerciseOptions(selectEl) { const row = selectEl.parentElement; const muscle = selectEl.value; const nameSel = row.querySelector('.ex-name'); nameSel.innerHTML = store.devices.filter(d => d.muscle === muscle).map(d => `<option value="${escapeHtml(d.name)}">${escapeHtml(d.name)}</option>`).join('') || '<option value="">Geen</option>'; }
 function saveTemplate() {
   const name = document.getElementById('tplName').value.trim(); const rest = parseInt(document.getElementById('tplRest').value) || 90;
   if (!name) { alert('Geef een naam.'); return; }
   const rows = document.querySelectorAll('#tplExercises .exercise-row'); const exercises = [];
-  rows.forEach(r => {
-    const exName = r.querySelector('.ex-name').value; const sets = parseInt(r.querySelector('.ex-sets').value) || 3; const restSec = parseInt(r.querySelector('.ex-rest').value) || rest;
-    if (exName) exercises.push({ name: exName, sets, rest: restSec });
-  });
+  rows.forEach(r => { const exName = r.querySelector('.ex-name').value; const sets = parseInt(r.querySelector('.ex-sets').value) || 3; const restSec = parseInt(r.querySelector('.ex-rest').value) || rest; if (exName) exercises.push({ name: exName, sets, rest: restSec }); });
   if (!exercises.length) { alert('Voeg een oefening toe.'); return; }
   templates.push({ id: Date.now(), name, defaultRest: rest, exercises });
   document.getElementById('tplName').value = ''; document.getElementById('tplRest').value = 90; document.getElementById('tplExercises').innerHTML = '';
   persist(); renderTemplateList();
 }
-function renderTemplateList() {
-  const el = document.getElementById('tplList'); if (!el) return;
-  if (!templates.length) { el.innerHTML = '<p class="muted">Nog geen sjablonen.</p>'; return; }
-  el.innerHTML = templates.map(t => `<div class="card tpl-card"><div><strong>${escapeHtml(t.name)}</strong><div class="muted">${t.exercises.length} oefeningen</div></div><button class="danger small" onclick="deleteTemplate(${t.id})">Verwijder</button></div>`).join('');
-}
+function renderTemplateList() { const el = document.getElementById('tplList'); if (!el) return; if (!templates.length) { el.innerHTML = '<p class="muted">Nog geen sjablonen.</p>'; return; } el.innerHTML = templates.map(t => `<div class="card tpl-card"><div><strong>${escapeHtml(t.name)}</strong><div class="muted">${t.exercises.length} oefeningen</div></div><button class="danger small" onclick="deleteTemplate(${t.id})">Verwijder</button></div>`).join(''); }
 function deleteTemplate(id) { if (!confirm('Sjabloon verwijderen?')) return; templates = templates.filter(t => t.id !== id); persist(); renderTemplateList(); }
 
 /* ---------- Workout ---------- */
 function renderStartSelect() {
-  const sel = document.getElementById('startTplSelect'); const hint = document.getElementById('noTplHint');
-  if (!sel) return;
+  const sel = document.getElementById('startTplSelect'); const hint = document.getElementById('noTplHint'); if (!sel) return;
   sel.innerHTML = templates.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
   if (!templates.length) { sel.innerHTML = '<option>Geen sjablonen</option>'; if (hint) hint.textContent = 'Maak eerst een sjabloon aan via "Sjablonen".'; } else { if (hint) hint.textContent = ''; }
   renderActiveWorkout();
 }
 function startWorkout() {
   if (!templates.length) { alert('Maak eerst een sjabloon.'); return; }
-  const tplId = parseInt(document.getElementById('startTplSelect').value); const tpl = templates.find(t => t.id === tplId);
-  if (!tpl) return;
+  const tplId = parseInt(document.getElementById('startTplSelect').value); const tpl = templates.find(t => t.id === tplId); if (!tpl) return;
   activeWorkout = { name: tpl.name, date: new Date().toISOString().slice(0,10), startedAt: Date.now(), exercises: tpl.exercises.map(ex => ({ name: ex.name, rest: ex.rest, sets: [] })) };
   persist(); renderActiveWorkout(); startWorkoutTimer();
 }
-function startWorkoutTimer() {
-  clearInterval(workoutTimerInterval);
-  workoutTimerInterval = setInterval(() => { if (!activeWorkout) { clearInterval(workoutTimerInterval); return; } updateWorkoutStats(); }, 1000);
-}
+function startWorkoutTimer() { clearInterval(workoutTimerInterval); workoutTimerInterval = setInterval(() => { if (!activeWorkout) { clearInterval(workoutTimerInterval); return; } updateWorkoutStats(); }, 1000); }
 function updateWorkoutStats() {
   const el = document.getElementById('woStats'); if (!el) return;
   if (!activeWorkout || !activeWorkout.startedAt) { el.innerHTML = ''; return; }
-  const elapsed = Math.floor((Date.now() - activeWorkout.startedAt) / 1000);
-  const mins = Math.floor(elapsed / 60); const secs = elapsed % 60;
-  const cals = estimateCalories(elapsed);
+  const elapsed = Math.floor((Date.now() - activeWorkout.startedAt) / 1000); const mins = Math.floor(elapsed / 60); const secs = elapsed % 60; const cals = estimateCalories(elapsed);
   el.innerHTML = `<span class="muted">⏱ ${mins}:${String(secs).padStart(2,'0')}</span> ${cals ? `<span class="cal-badge">🔥 ~${cals} kcal</span>` : ''}`;
 }
 function renderActiveWorkout() {
   const wrap = document.getElementById('activeWorkout'); if (!wrap) return;
   if (!activeWorkout) { wrap.style.display = 'none'; return; }
-  wrap.style.display = 'block';
-  document.getElementById('woTitle').textContent = activeWorkout.name;
-  document.getElementById('woDate').textContent = activeWorkout.date;
+  wrap.style.display = 'block'; document.getElementById('woTitle').textContent = activeWorkout.name; document.getElementById('woDate').textContent = activeWorkout.date;
   updateWorkoutStats();
   const exWrap = document.getElementById('woExercises');
   exWrap.innerHTML = activeWorkout.exercises.map((ex, i) => {
     if (isCardio(ex.name)) {
       const last = getLastCardio(ex.name);
-      return `<div class="wo-ex"><h3>${escapeHtml(ex.name)}</h3><div class="sub">Cardio · ${last ? `vorige: ${last.duration}min · ${last.distance}km` : 'nog geen vorige'}</div>
-        <div class="set-line">
-          <div><input type="number" placeholder="Min" step="1" id="cdur-${i}"></div>
-          <div><input type="number" placeholder="Km" step="0.1" id="cdist-${i}"></div>
-          ${ex.name === 'Loopband' ? `<div><input type="number" placeholder="%" step="0.5" id="cinc-${i}"></div>` : ''}
-          <button class="plus-btn" onclick="addWorkoutCardio(${i})">+</button>
-        </div></div>`;
+      return `<div class="wo-ex"><h3>${escapeHtml(ex.name)}</h3><div class="sub">Cardio · ${last ? `vorige: ${last.duration}min · ${last.distance}km` : 'nog geen vorige'}</div><div class="set-line"><div><input type="number" placeholder="Min" step="1" id="cdur-${i}"></div><div><input type="number" placeholder="Km" step="0.1" id="cdist-${i}"></div>${ex.name === 'Loopband' ? `<div><input type="number" placeholder="%" step="0.5" id="cinc-${i}"></div>` : ''}<button class="plus-btn" onclick="addWorkoutCardio(${i})">+</button></div></div>`;
     }
-    const last = getLastSet(ex.name);
-    const wPh = last ? last.weight : 'Gewicht'; const rPh = last ? last.reps : 'Reps';
-    const setLines = ex.sets.map((s, j) => `<div class="set-line ${s.done ? 'done' : ''}">
-      <div><input type="number" placeholder="${wPh}" step="0.5" value="${s.weight || ''}" ${s.done ? 'disabled' : ''} onchange="setWeight(${i}, ${j}, this.value)"></div>
-      <div><input type="number" placeholder="${rPh}" value="${s.reps || ''}" ${s.done ? 'disabled' : ''} onchange="setReps(${i}, ${j}, this.value)"></div>
-      <button class="plus-btn" onclick="completeWorkoutSet(${i}, ${j})" ${s.done ? 'disabled' : ''}>${s.done ? '✓' : '+'}</button></div>`).join('');
+    const last = getLastSet(ex.name); const wPh = last ? last.weight : 'Gewicht'; const rPh = last ? last.reps : 'Reps';
+    const setLines = ex.sets.map((s, j) => `<div class="set-line ${s.done ? 'done' : ''}"><div><input type="number" placeholder="${wPh}" step="0.5" value="${s.weight || ''}" ${s.done ? 'disabled' : ''} onchange="setWeight(${i}, ${j}, this.value)"></div><div><input type="number" placeholder="${rPh}" value="${s.reps || ''}" ${s.done ? 'disabled' : ''} onchange="setReps(${i}, ${j}, this.value)"></div><button class="plus-btn" onclick="completeWorkoutSet(${i}, ${j})" ${s.done ? 'disabled' : ''}>${s.done ? '✓' : '+'}</button></div>`).join('');
     const hasOpen = ex.sets.some(s => !s.done);
-    const newLine = hasOpen ? '' : `<div class="set-line">
-      <div><input type="number" placeholder="${wPh}" step="0.5" id="nw-${i}"></div>
-      <div><input type="number" placeholder="${rPh}" id="nr-${i}"></div>
-      <button class="copy-btn" title="Zelfde als vorige" onclick="copyLastWorkout(${i})">⧉</button>
-      <button class="plus-btn" onclick="addNewWorkoutSet(${i})">+</button></div>`;
+    const newLine = hasOpen ? '' : `<div class="set-line"><div><input type="number" placeholder="${wPh}" step="0.5" id="nw-${i}"></div><div><input type="number" placeholder="${rPh}" id="nr-${i}"></div><button class="copy-btn" title="Zelfde als vorige" onclick="copyLastWorkout(${i})">⧉</button><button class="plus-btn" onclick="addNewWorkoutSet(${i})">+</button></div>`;
     return `<div class="wo-ex"><h3>${escapeHtml(ex.name)}</h3><div class="sub">${ex.sets.filter(s=>s.done).length} sets gedaan · rust ${ex.rest}s${last ? ` · vorige: ${last.weight}kg×${last.reps}` : ''}</div>${setLines}${newLine}</div>`;
   }).join('');
 }
-function addWorkoutCardio(i) {
-  const dur = parseFloat(document.getElementById('cdur-' + i).value);
-  const dist = parseFloat(document.getElementById('cdist-' + i).value);
-  const incEl = document.getElementById('cinc-' + i);
-  const inc = incEl ? parseFloat(incEl.value) || null : null;
-  if (isNaN(dur) || isNaN(dist)) { alert('Vul duur en afstand in.'); return; }
-  data.push({ id: Date.now() + Math.random(), exercise: activeWorkout.exercises[i].name, type: 'cardio', duration: dur, distance: dist, incline: inc, date: activeWorkout.date });
-  persist(); renderAll(); renderActiveWorkout();
-}
-function copyLastWorkout(i) {
-  const last = getLastSet(activeWorkout.exercises[i].name);
-  if (!last) { alert('Geen vorige set gevonden.'); return; }
-  document.getElementById('nw-' + i).value = last.weight;
-  document.getElementById('nr-' + i).value = last.reps;
-}
-function addNewWorkoutSet(exIndex) {
-  const w = parseFloat(document.getElementById('nw-' + exIndex).value);
-  const reps = parseInt(document.getElementById('nr-' + exIndex).value);
-  if (isNaN(w) || isNaN(reps)) { alert('Vul gewicht en reps in.'); return; }
-  activeWorkout.exercises[exIndex].sets.push({ done: true, weight: w, reps: reps });
-  data.push({ id: Date.now() + Math.random(), exercise: activeWorkout.exercises[exIndex].name, weight: w, reps: reps, sets: 1, date: activeWorkout.date });
-  persist(); renderActiveWorkout(); renderAll();
-  startTimer(activeWorkout.exercises[exIndex].rest || 90, activeWorkout.exercises[exIndex].name);
-}
+function addWorkoutCardio(i) { const dur = parseFloat(document.getElementById('cdur-' + i).value); const dist = parseFloat(document.getElementById('cdist-' + i).value); const incEl = document.getElementById('cinc-' + i); const inc = incEl ? parseFloat(incEl.value) || null : null; if (isNaN(dur) || isNaN(dist)) { alert('Vul duur en afstand in.'); return; } data.push({ id: Date.now() + Math.random(), exercise: activeWorkout.exercises[i].name, type: 'cardio', duration: dur, distance: dist, incline: inc, date: activeWorkout.date }); persist(); renderAll(); renderActiveWorkout(); }
+function copyLastWorkout(i) { const last = getLastSet(activeWorkout.exercises[i].name); if (!last) { alert('Geen vorige set gevonden.'); return; } document.getElementById('nw-' + i).value = last.weight; document.getElementById('nr-' + i).value = last.reps; }
+function addNewWorkoutSet(exIndex) { const w = parseFloat(document.getElementById('nw-' + exIndex).value); const reps = parseInt(document.getElementById('nr-' + exIndex).value); if (isNaN(w) || isNaN(reps)) { alert('Vul gewicht en reps in.'); return; } activeWorkout.exercises[exIndex].sets.push({ done: true, weight: w, reps: reps }); data.push({ id: Date.now() + Math.random(), exercise: activeWorkout.exercises[exIndex].name, weight: w, reps: reps, sets: 1, date: activeWorkout.date }); persist(); renderActiveWorkout(); renderAll(); startTimer(activeWorkout.exercises[exIndex].rest || 90, activeWorkout.exercises[exIndex].name); }
 function setWeight(i, j, v) { activeWorkout.exercises[i].sets[j].weight = parseFloat(v) || ''; persist(); }
 function setReps(i, j, v) { activeWorkout.exercises[i].sets[j].reps = parseInt(v) || ''; persist(); }
-function completeWorkoutSet(i, j) {
-  const set = activeWorkout.exercises[i].sets[j];
-  if (set.done) return;
-  if (!set.weight || !set.reps) { alert('Vul gewicht en reps in.'); return; }
-  set.done = true;
-  data.push({ id: Date.now() + Math.random(), exercise: activeWorkout.exercises[i].name, weight: set.weight, reps: set.reps, sets: 1, date: activeWorkout.date });
-  persist(); renderActiveWorkout(); renderAll();
-  startTimer(activeWorkout.exercises[i].rest || 90, activeWorkout.exercises[i].name);
-}
-function finishWorkout() {
-  if (!confirm('Workout afronden?')) return;
-  if (activeWorkout && activeWorkout.startedAt) {
-    const duration = Math.round((Date.now() - activeWorkout.startedAt) / 1000);
-    activeWorkout.duration = duration; activeWorkout.calories = estimateCalories(duration);
-  }
-  activeWorkout = null; persist(); renderActiveWorkout(); clearInterval(workoutTimerInterval);
-  renderWeekSummary(); autoExport();
-  alert('Workout afgerond! Er is automatisch een backup gedownload.');
-}
+function completeWorkoutSet(i, j) { const set = activeWorkout.exercises[i].sets[j]; if (set.done) return; if (!set.weight || !set.reps) { alert('Vul gewicht en reps in.'); return; } set.done = true; data.push({ id: Date.now() + Math.random(), exercise: activeWorkout.exercises[i].name, weight: set.weight, reps: set.reps, sets: 1, date: activeWorkout.date }); persist(); renderActiveWorkout(); renderAll(); startTimer(activeWorkout.exercises[i].rest || 90, activeWorkout.exercises[i].name); }
+function finishWorkout() { if (!confirm('Workout afronden?')) return; if (activeWorkout && activeWorkout.startedAt) { const duration = Math.round((Date.now() - activeWorkout.startedAt) / 1000); activeWorkout.duration = duration; activeWorkout.calories = estimateCalories(duration); } activeWorkout = null; persist(); renderActiveWorkout(); clearInterval(workoutTimerInterval); renderWeekSummary(); autoExport(); alert('Workout afgerond! Er is automatisch een backup gedownload.'); }
 function cancelWorkout() { if (!confirm('Workout annuleren?')) return; activeWorkout = null; persist(); renderActiveWorkout(); clearInterval(workoutTimerInterval); }
 
 /* ---------- Timer ---------- */
-function startTimer(seconds, label) {
-  timerRemaining = seconds; document.getElementById('timerExercise').textContent = label;
-  document.getElementById('timerTime').classList.remove('done');
-  document.getElementById('timerOverlay').classList.remove('hidden');
-  updateTimerUI(); clearInterval(timerInterval);
-  timerInterval = setInterval(() => { timerRemaining--; updateTimerUI(); if (timerRemaining <= 0) { clearInterval(timerInterval); timerDone(); } }, 1000);
-}
+function startTimer(seconds, label) { timerRemaining = seconds; document.getElementById('timerExercise').textContent = label; document.getElementById('timerTime').classList.remove('done'); document.getElementById('timerOverlay').classList.remove('hidden'); updateTimerUI(); clearInterval(timerInterval); timerInterval = setInterval(() => { timerRemaining--; updateTimerUI(); if (timerRemaining <= 0) { clearInterval(timerInterval); timerDone(); } }, 1000); }
 function updateTimerUI() { const m = Math.floor(Math.max(timerRemaining,0) / 60); const s = Math.max(timerRemaining,0) % 60; document.getElementById('timerTime').textContent = `${m}:${String(s).padStart(2,'0')}`; }
 function adjustTimer(delta) { timerRemaining += delta; if (timerRemaining < 0) timerRemaining = 0; updateTimerUI(); }
 function timerDone() { document.getElementById('timerTime').classList.add('done'); document.getElementById('timerTime').textContent = 'Klaar!'; beep(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); setTimeout(closeTimer, 2000); }
@@ -1030,7 +807,7 @@ function exportData() { doExport(`gymlog-backup-${new Date().toISOString().slice
 function importData(ev) {
   const file = ev.target.files[0]; if (!file) return;
   const reader = new FileReader(); reader.onload = e => {
-    try { const imported = JSON.parse(e.target.result); if (!confirm('Dit vervangt je data. Doorgaan?')) return; if (imported.entries) { data = imported.entries; templates = imported.templates || []; activeWorkout = imported.active || null; store.devices = imported.devices || DEFAULT_DEVICES; store.profile = imported.profile || null; store.lastBackup = imported.lastBackup || Date.now(); } else if (Array.isArray(imported)) { data = imported; templates = []; activeWorkout = null; store.devices = DEFAULT_DEVICES; } else { throw new Error('Onbekend'); } persist(); renderAll(); renderTemplateList(); renderStartSelect(); alert('Gelukt!'); } catch (err) { alert('Mislukt: ' + err.message); }
+    try { const imported = JSON.parse(e.target.result); if (!confirm('Dit vervangt je data. Doorgaan?')) return; if (imported.entries) { data = imported.entries; templates = imported.templates || []; activeWorkout = imported.active || null; store.devices = imported.devices || DEFAULT_DEVICES; store.profile = imported.profile || null; store.lastBackup = imported.lastBackup || Date.now(); store.body = imported.body || []; } else if (Array.isArray(imported)) { data = imported; templates = []; activeWorkout = null; store.devices = DEFAULT_DEVICES; } else { throw new Error('Onbekend'); } persist(); renderAll(); renderTemplateList(); renderStartSelect(); alert('Gelukt!'); } catch (err) { alert('Mislukt: ' + err.message); }
   }; reader.readAsText(file);
 }
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
