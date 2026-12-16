@@ -10,7 +10,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Gym Log">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230f1115'/%3E%3Cpath d='M48 88h12v28H48zm80 0h12v28h-12z' fill='%234f8cff'/%3E%3Cpath d='M64 80h64v44H64z' fill='%234f8cff'/%3E%3Cpath d='M80 60h32v32H80z' fill='%23ffd166'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230f1115'/%3E%3Ctext x='50%25' y='55%25' font-size='120' text-anchor='middle' dominant-baseline='middle'%3E%F0%9F%92%AA%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230f1115'/%3E%3Ctext x='50%25' y='55%25' font-size='120' text-anchor='middle' dominant-baseline='middle'%3E%F0%9F%92%AA%3C/text%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -219,7 +220,7 @@
   <h2>App-info</h2>
   <div class="card">
     <p class="muted" id="swStatus">Service worker status: laden...</p>
-    <p class="muted" style="margin-top:6px">Versie: v8 (PWA + offline)</p>
+    <p class="muted" style="margin-top:6px">Versie: v9 (PWA + offline)</p>
   </div>
 </div>
 
@@ -332,7 +333,7 @@ function switchTab(name) {
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     const swCode = `
-      const CACHE_NAME = 'gymlog-v8';
+      const CACHE_NAME = 'gymlog-v9';
       const URLS = ['./', './index.html', './manifest.json', 'https://cdn.jsdelivr.net/npm/chart.js'];
       self.addEventListener('install', e => {
         e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(URLS).catch(() => {})));
