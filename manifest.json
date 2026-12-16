@@ -10,7 +10,7 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjM2IiBmaWxsPSIjMGYxMTE1Ii8+PHBhdGggZD0iTTQ4IDg4aDEydjI4SDQ4em04MCAwaDEydjI4aC0xMnoiIGZpbGw9IiM0ZjhjZmYiLz48cGF0aCBkPSJNNjQgODBoNjR2NDRINjR6IiBmaWxsPSIjNGY4Y2ZmIi8+PHBhdGggZD0iTTgwIDYwaDMy djMySDgweiIgZmlsbD0iI2ZmZDE2NiIvPjwvc3ZnPg==",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230f1115'/%3E%3Ctext x='50%25' y='55%25' font-size='120' text-anchor='middle' dominant-baseline='middle'%3E%F0%9F%92%AA%3C/text%3E%3C/svg%3E",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any maskable"
