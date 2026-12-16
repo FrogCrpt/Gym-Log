@@ -1,0 +1,19 @@
+{
+  "name": "Mijn Gym Log",
+  "short_name": "Gym Log",
+  "description": "Kracht- en cardiotracker voor Basic Fit",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1115",
+  "theme_color": "#4f8cff",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjM2IiBmaWxsPSIjMGYxMTE1Ii8+PHBhdGggZD0iTTQ4IDg4aDEydjI4SDQ4em04MCAwaDEydjI4aC0xMnoiIGZpbGw9IiM0ZjhjZmYiLz48cGF0aCBkPSJNNjQgODBoNjR2NDRINjR6IiBmaWxsPSIjNGY4Y2ZmIi8+PHBhdGggZD0iTTgwIDYwaDMy djMySDgweiIgZmlsbD0iI2ZmZDE2NiIvPjwvc3ZnPg==",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
