@@ -274,31 +274,8 @@
 </div>
 
 <div id="tab-profile" style="display:none">
-  <h2>Mijn profiel (voor calorieën)</h2>
-  <div class="card">
-    <div class="row">
-      <div><label>Gewicht (kg)</label><input type="number" id="pWeight" inputmode="decimal" placeholder="75" step="0.1"></div>
-      <div><label>Lengte (cm)</label><input type="number" id="pHeight" inputmode="numeric" placeholder="180"></div>
-    </div>
-    <div class="row">
-      <div><label>Leeftijd (jaar)</label><input type="number" id="pAge" inputmode="numeric" placeholder="25"></div>
-      <div><label>Geslacht</label>
-        <select id="pGender">
-          <option value="m">Man</option>
-          <option value="v">Vrouw</option>
-        </select>
-      </div>
-    </div>
-    <label>Standaard intensiteit (MET-waarde)</label>
-    <select id="pMet">
-      <option value="3.5">Licht (3.5 MET)</option>
-      <option value="5.0" selected>Normaal (5.0 MET)</option>
-      <option value="6.0">Intensief (6.0 MET)</option>
-    </select>
-    <button class="secondary" onclick="saveProfile()">💾 Profiel opslaan</button>
-  </div>
-
   <h2>Lichaamsprogressie</h2>
+  <p class="muted" id="currentWeightInfo" style="margin-bottom:10px"></p>
   <div id="bodyReminder"></div>
   <div class="card">
     <div class="row">
@@ -314,7 +291,7 @@
       <div><label>Arm (cm)</label><input type="number" id="bArm" inputmode="decimal" step="0.1" placeholder="35"></div>
       <div><label>Dijbeen (cm)</label><input type="number" id="bThigh" inputmode="decimal" step="0.1" placeholder="55"></div>
     </div>
-    <button class="secondary" onclick="saveBodyMeasurement()">➕ Meting opslaan</button>
+    <button onclick="saveBodyMeasurement()">➕ Meting opslaan</button>
   </div>
 
   <h2>Lichaamsgeschiedenis</h2>
@@ -334,13 +311,37 @@
     <canvas id="bodyChart"></canvas>
   </div>
 
+  <h2>Mijn profiel (calorie-instellingen)</h2>
+  <div class="card">
+    <div class="row">
+      <div><label>Lengte (cm)</label><input type="number" id="pHeight" inputmode="numeric" placeholder="180"></div>
+      <div><label>Leeftijd (jaar)</label><input type="number" id="pAge" inputmode="numeric" placeholder="25"></div>
+    </div>
+    <div class="row">
+      <div><label>Geslacht</label>
+        <select id="pGender">
+          <option value="m">Man</option>
+          <option value="v">Vrouw</option>
+        </select>
+      </div>
+      <div><label>Standaard intensiteit (MET)</label>
+        <select id="pMet">
+          <option value="3.5">Licht (3.5)</option>
+          <option value="5.0" selected>Normaal (5.0)</option>
+          <option value="6.0">Intensief (6.0)</option>
+        </select>
+      </div>
+    </div>
+    <button class="secondary" onclick="saveProfile()">💾 Profiel opslaan</button>
+  </div>
+
   <h2>Backup & veiligheid</h2>
   <div class="card" id="backupSection"></div>
 
   <h2>App-info</h2>
   <div class="card">
     <p class="muted" id="swStatus">Service worker status: laden...</p>
-    <p class="muted" style="margin-top:6px">Versie: v13 (subtiele knoppen + statusbalk)</p>
+    <p class="muted" style="margin-top:6px">Versie: v14 (profiel opgeschoond)</p>
   </div>
 </div>
 
@@ -521,7 +522,7 @@ function switchTab(name) {
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     const swCode = `
-      const CACHE_NAME = 'gymlog-v13';
+      const CACHE_NAME = 'gymlog-v14';
       const URLS = ['./', './index.html', './manifest.json', 'https://cdn.jsdelivr.net/npm/chart.js'];
       self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(URLS).catch(() => {}))); self.skipWaiting(); });
       self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))); self.clients.claim(); });
@@ -573,14 +574,29 @@ function manualExport() { const now = new Date(); const stamp = now.toISOString(
 function autoExport() { const now = new Date(); const stamp = now.toISOString().slice(0,10) + '-' + String(now.getHours()).padStart(2,'0') + String(now.getMinutes()).padStart(2,'0'); doExport(`gymlog-auto-${stamp}.json`); }
 
 /* ---------- Lichaamsprogressie ---------- */
-function getLastBodyDate() { if (!store.body || !store.body.length) return null; const sorted = [...store.body].sort((a,b) => b.date.localeCompare(a.date)); return sorted[0].date; }
+function getLastBody() {
+  if (!store.body || !store.body.length) return null;
+  return [...store.body].sort((a,b) => b.date.localeCompare(a.date))[0];
+}
+function getLastBodyDate() { const b = getLastBody(); return b ? b.date : null; }
+function getLatestWeight() {
+  const sorted = [...store.body].filter(b => b.weight).sort((a,b) => b.date.localeCompare(a.date));
+  if (sorted.length) return sorted[0].weight;
+  return store.profile ? store.profile.weight : null;
+}
+function updateWeightInfo() {
+  const el = document.getElementById('currentWeightInfo'); if (!el) return;
+  const w = getLatestWeight();
+  if (w) el.textContent = `Huidig gewicht voor calorieberekening: ${w} kg (uit laatste lichaamsmeting)`;
+  else el.textContent = 'Nog geen gewicht bekend — voeg een lichaamsmeting toe om calorieën te kunnen schatten.';
+}
 function daysSinceLastBody() { const d = getLastBodyDate(); if (!d) return null; const last = new Date(d + 'T00:00:00'); return Math.floor((Date.now() - last.getTime()) / (1000 * 60 * 60 * 24)); }
 function renderBodyReminder() {
   const el = document.getElementById('bodyReminder'); if (!el) return;
   const days = daysSinceLastBody();
-  if (days === null) el.innerHTML = `<div class="body-warn">📏 Je hebt nog geen lichaamsmeting gelogd. Voeg je eerste meting toe om je progressie te volgen!</div>`;
-  else if (days >= 30) el.innerHTML = `<div class="body-warn">⏰ Het is ${days} dagen geleden sinds je laatste meting. Tijd voor een nieuwe maandelijkse update!</div>`;
-  else if (days >= 25) el.innerHTML = `<div class="body-warn">📅 Bijna een maand sinds je laatste meting (${days} dagen). Plan een update in!</div>`;
+  if (days === null) el.innerHTML = `<p class="muted" style="margin-bottom:10px">📏 Nog geen meting — voeg je eerste meting toe.</p>`;
+  else if (days >= 30) el.innerHTML = `<div class="body-warn">⏰ ${days} dagen sinds laatste meting — tijd voor een update!</div>`;
+  else if (days >= 25) el.innerHTML = `<div class="body-warn">📅 Bijna een maand sinds laatste meting (${days} dagen).</div>`;
   else el.innerHTML = `<p class="muted" style="margin-bottom:10px">Laatste meting: ${days === 0 ? 'vandaag' : days + ' dag(en) geleden'} (${getLastBodyDate()}).</p>`;
 }
 function saveBodyMeasurement() {
@@ -592,7 +608,7 @@ function saveBodyMeasurement() {
   if (entry.weight) { if (!store.profile) store.profile = { weight: null, height: null, age: null, gender: 'm', met: 5.0 }; store.profile.weight = entry.weight; }
   persist();
   ['bWeight','bFat','bWaist','bChest','bArm','bThigh'].forEach(id => document.getElementById(id).value = '');
-  renderBodyReminder(); renderBodyHistory(); drawBodyChart();
+  renderBodyReminder(); renderBodyHistory(); drawBodyChart(); updateWeightInfo();
   alert('Meting opgeslagen!');
 }
 function renderBodyHistory() {
@@ -610,7 +626,7 @@ function renderBodyHistory() {
     return `<div class="log-item"><span>${e.date}</span><span>${parts.join(' · ')} <button class="delete-btn" onclick="deleteBodyEntry(${e.id})">✕</button></span></div>`;
   }).join('');
 }
-function deleteBodyEntry(id) { if (!confirm('Meting verwijderen?')) return; store.body = store.body.filter(e => e.id !== id); persist(); renderBodyReminder(); renderBodyHistory(); drawBodyChart(); }
+function deleteBodyEntry(id) { if (!confirm('Meting verwijderen?')) return; store.body = store.body.filter(e => e.id !== id); persist(); renderBodyReminder(); renderBodyHistory(); drawBodyChart(); updateWeightInfo(); }
 function drawBodyChart() {
   const sel = document.getElementById('bodyChartSelect'); const canvas = document.getElementById('bodyChart'); if (!sel || !canvas) return;
   const key = sel.value; const ctx = canvas.getContext('2d'); if (bodyChart) bodyChart.destroy();
@@ -634,14 +650,31 @@ function isCardio(exName) { const d = store.devices.find(x => x.name === exName)
 function getWeekSummary() { const now = new Date(); const day = now.getDay() || 7; const monday = new Date(now); monday.setDate(now.getDate() - day + 1); const mondayStr = monday.toISOString().slice(0,10); const weekEntries = data.filter(e => e.date >= mondayStr); const workouts = new Set(weekEntries.map(e => e.date)).size; const volume = weekEntries.reduce((s, e) => s + (e.type !== 'cardio' ? (e.weight * e.reps * (e.sets || 1)) : 0), 0); return { workouts, volume }; }
 function renderWeekSummary() {
   const el = document.getElementById('weekSummary'); if (!el) return;
-  const w = getWeekSummary(); const cals = store.profile ? Math.round(w.volume * 0.08) : 0;
+  const w = getWeekSummary(); const cals = getLatestWeight() ? Math.round(w.volume * 0.08) : 0;
   el.innerHTML = `<div class="muted" style="margin-bottom:8px">Deze week</div><div class="stat-grid"><div class="stat-box"><div class="num">${w.workouts}</div><div class="lbl">Workouts</div></div><div class="stat-box"><div class="num">${w.volume.toLocaleString('nl')}</div><div class="lbl">Volume (kg)</div></div><div class="stat-box"><div class="num">${cals}</div><div class="lbl">~ Kcal</div></div></div>`;
 }
 
 /* ---------- Profiel ---------- */
-function loadProfile() { if (store.profile) { document.getElementById('pWeight').value = store.profile.weight || ''; document.getElementById('pHeight').value = store.profile.height || ''; document.getElementById('pAge').value = store.profile.age || ''; document.getElementById('pGender').value = store.profile.gender || 'm'; document.getElementById('pMet').value = store.profile.met || '5.0'; } }
-function saveProfile() { store.profile = { weight: parseFloat(document.getElementById('pWeight').value) || null, height: parseFloat(document.getElementById('pHeight').value) || null, age: parseInt(document.getElementById('pAge').value) || null, gender: document.getElementById('pGender').value, met: parseFloat(document.getElementById('pMet').value) || 5.0 }; persist(); alert('Profiel opgeslagen!'); renderWeekSummary(); }
-function estimateCalories(durationSeconds, metOverride) { if (!store.profile || !store.profile.weight || !durationSeconds) return 0; const met = metOverride || store.profile.met || 5.0; return Math.round((met * 3.5 * store.profile.weight / 200) * (durationSeconds / 60)); }
+function loadProfile() {
+  if (store.profile) {
+    document.getElementById('pHeight').value = store.profile.height || '';
+    document.getElementById('pAge').value = store.profile.age || '';
+    document.getElementById('pGender').value = store.profile.gender || 'm';
+    document.getElementById('pMet').value = store.profile.met || '5.0';
+  }
+  updateWeightInfo();
+}
+function saveProfile() {
+  const existing = store.profile || {};
+  store.profile = { weight: existing.weight || getLatestWeight() || null, height: parseFloat(document.getElementById('pHeight').value) || null, age: parseInt(document.getElementById('pAge').value) || null, gender: document.getElementById('pGender').value, met: parseFloat(document.getElementById('pMet').value) || 5.0 };
+  persist(); alert('Profiel opgeslagen!'); renderWeekSummary(); updateWeightInfo();
+}
+function estimateCalories(durationSeconds, metOverride) {
+  const w = getLatestWeight();
+  if (!w || !durationSeconds) return 0;
+  const met = metOverride || (store.profile && store.profile.met) || 5.0;
+  return Math.round((met * 3.5 * w / 200) * (durationSeconds / 60));
+}
 
 /* ---------- Custom Exercise Picker ---------- */
 let pickerContext = 'log';
