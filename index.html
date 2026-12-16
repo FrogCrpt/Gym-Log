@@ -10,8 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Gym Log">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230f1115'/%3E%3Ctext x='50%25' y='55%25' font-size='120' text-anchor='middle' dominant-baseline='middle'%3E%F0%9F%92%AA%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230f1115'/%3E%3Ctext x='50%25' y='55%25' font-size='120' text-anchor='middle' dominant-baseline='middle'%3E%F0%9F%92%AA%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230f1115'/%3E%3Cpath d='M48 88h12v28H48zm80 0h12v28h-12z' fill='%234f8cff'/%3E%3Cpath d='M64 80h64v44H64z' fill='%234f8cff'/%3E%3Cpath d='M80 60h32v32H80z' fill='%23ffd166'/%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -84,6 +83,25 @@
   .backup-warn { background: #3a2e1a; color: #ffd166; border: 1px solid #5a4a2a; padding: 10px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 10px; }
   .offline-banner { position: fixed; top: 0; left: 0; right: 0; background: #b33a3a; color: white; font-size: 0.8rem; text-align: center; padding: 6px; z-index: 200; display: none; }
   .offline-banner.show { display: block; }
+
+  /* Custom dropdown */
+  .custom-select { width: 100%; padding: 10px 12px; background: #0f1115; border: 1px solid #333a47; border-radius: 8px; color: #e6e6e6; font-size: 1rem; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; min-height: 44px; }
+  .custom-select .arrow { color: #9aa4b2; font-size: 0.9rem; }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 300; display: flex; align-items: flex-end; justify-content: center; }
+  .modal-sheet { background: #1a1e26; width: 100%; max-width: 640px; max-height: 85vh; border-radius: 16px 16px 0 0; display: flex; flex-direction: column; border-top: 1px solid #333a47; }
+  .modal-header { padding: 12px 16px; border-bottom: 1px solid #262b36; display: flex; justify-content: space-between; align-items: center; }
+  .modal-header strong { font-size: 1rem; }
+  .modal-close { background: none; border: none; color: #ff6b6b; font-size: 1.5rem; width: auto; padding: 0 8px; cursor: pointer; }
+  .modal-search { padding: 10px 16px; border-bottom: 1px solid #262b36; }
+  .modal-search input { margin-bottom: 0; }
+  .modal-list { overflow-y: auto; flex: 1; padding: 0 16px; }
+  .modal-item { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid #262b36; font-size: 1rem; cursor: pointer; }
+  .modal-item:active { background: #0f1115; }
+  .modal-item .circle { width: 20px; height: 20px; border: 2px solid #9aa4b2; border-radius: 50%; flex: none; }
+  .modal-item.selected .circle { border-color: #4f8cff; background: #4f8cff; }
+  .modal-add { padding: 14px 16px; border-top: 1px solid #262b36; color: #4f8cff; font-weight: 700; cursor: pointer; text-align: center; background: #0f1115; border-radius: 0 0 0 0; }
+  .add-form { padding: 14px 16px; border-top: 1px solid #262b36; background: #13171f; display: none; }
+  .add-form.show { display: block; }
 </style>
 </head>
 <body>
@@ -107,8 +125,10 @@
     <label>Spiergroep</label>
     <div class="muscle-tabs" id="logMuscleTabs"></div>
     <label>Oefening</label>
-    <select id="exerciseSelect" onchange="updateLastHint(); refreshLogRowPlaceholders();"></select>
-    <button class="secondary small" style="width:100%; margin-bottom:10px" onclick="quickAddExercise('log')">+ Nieuwe oefening toevoegen</button>
+    <div class="custom-select" id="logExerciseSelect" onclick="openExercisePicker('log')">
+      <span id="logExerciseLabel">Kies oefening...</span>
+      <span class="arrow">▾</span>
+    </div>
     <div class="hint" id="lastHint"></div>
     <label>Datum</label>
     <input type="date" id="date">
@@ -166,7 +186,6 @@
     <label>Oefeningen</label>
     <div id="tplExercises"></div>
     <button class="secondary small" onclick="addTplExercise()">+ Oefening</button>
-    <button class="secondary small" style="margin-top:6px; width:100%" onclick="quickAddExercise('tpl')">+ Nieuwe oefening toevoegen</button>
     <button style="margin-top:12px" onclick="saveTemplate()">💾 Sjabloon opslaan</button>
   </div>
 
@@ -220,7 +239,7 @@
   <h2>App-info</h2>
   <div class="card">
     <p class="muted" id="swStatus">Service worker status: laden...</p>
-    <p class="muted" style="margin-top:6px">Versie: v9 (PWA + offline)</p>
+    <p class="muted" style="margin-top:6px">Versie: v9 (custom dropdown)</p>
   </div>
 </div>
 
@@ -235,6 +254,31 @@
   <div class="timer-buttons"><button onclick="closeTimer()">Overslaan</button></div>
 </div>
 
+<!-- Custom Exercise Picker Modal -->
+<div id="exercisePickerModal" class="modal-backdrop" style="display:none">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <strong id="pickerTitle">Kies oefening</strong>
+      <button class="modal-close" onclick="closeExercisePicker()">×</button>
+    </div>
+    <div class="modal-search">
+      <input type="text" id="pickerSearch" placeholder="🔍 Zoek oefening..." oninput="filterPickerList()">
+    </div>
+    <div class="modal-list" id="pickerList"></div>
+    <div class="modal-add" id="pickerAddBtn" onclick="toggleAddForm()">➕ Nieuwe oefening toevoegen...</div>
+    <div class="add-form" id="pickerAddForm">
+      <label>Naam nieuwe oefening</label>
+      <input type="text" id="pickerNewName" placeholder="Bijv. Smith Shoulder Press">
+      <label>Spiergroep</label>
+      <select id="pickerNewMuscle"></select>
+      <div class="row">
+        <div><button class="secondary small" style="width:100%" onclick="toggleAddForm()">Annuleren</button></div>
+        <div><button class="small" style="width:100%" onclick="saveNewExerciseFromPicker()">Opslaan</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 const STORAGE_KEY = 'gymlog_v6';
 const store = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || { entries: [], templates: [], active: null, devices: [], profile: null, lastBackup: null };
@@ -246,6 +290,7 @@ let timerInterval = null;
 let timerRemaining = 0;
 let workoutTimerInterval = null;
 let currentLogMuscle = 'Borst';
+let currentSelectedExercise = '';
 
 const MUSCLE_GROUPS = ['Borst', 'Rug', 'Benen', 'Schouders', 'Armen', 'Buik', 'Cardio'];
 
@@ -490,6 +535,87 @@ function estimateCalories(durationSeconds, metOverride) {
   return Math.round((met * 3.5 * store.profile.weight / 200) * (durationSeconds / 60));
 }
 
+/* ---------- Custom Exercise Picker ---------- */
+let pickerContext = 'log';
+
+function openExercisePicker(context) {
+  pickerContext = context || 'log';
+  document.getElementById('pickerSearch').value = '';
+  document.getElementById('pickerAddForm').classList.remove('show');
+  document.getElementById('pickerAddBtn').style.display = 'block';
+  document.getElementById('pickerNewName').value = '';
+  document.getElementById('pickerNewMuscle').innerHTML = MUSCLE_GROUPS.map(m => `<option value="${m}">${m}</option>`).join('');
+  document.getElementById('pickerNewMuscle').value = currentLogMuscle;
+  
+  renderPickerList();
+  document.getElementById('exercisePickerModal').style.display = 'flex';
+}
+
+function closeExercisePicker() {
+  document.getElementById('exercisePickerModal').style.display = 'none';
+}
+
+function renderPickerList(filterText = '') {
+  const list = document.getElementById('pickerList');
+  const q = filterText.toLowerCase().trim();
+  let items = store.devices.filter(d => d.muscle === currentLogMuscle);
+  if (q) items = items.filter(d => d.name.toLowerCase().includes(q));
+  
+  if (!items.length) {
+    list.innerHTML = '<p class="muted" style="padding:14px 0">Geen oefeningen gevonden.</p>';
+    return;
+  }
+  list.innerHTML = items.map(d => `
+    <div class="modal-item ${d.name === currentSelectedExercise ? 'selected' : ''}" onclick="selectExerciseFromPicker('${escapeHtml(d.name).replace(/'/g, "\\'")}')">
+      <span>${escapeHtml(d.name)}</span>
+      <span class="circle"></span>
+    </div>
+  `).join('');
+}
+
+function filterPickerList() {
+  const q = document.getElementById('pickerSearch').value;
+  renderPickerList(q);
+}
+
+function selectExerciseFromPicker(name) {
+  currentSelectedExercise = name;
+  document.getElementById('logExerciseLabel').textContent = name;
+  closeExercisePicker();
+  updateLastHint();
+  renderLogSetRows();
+}
+
+function toggleAddForm() {
+  const form = document.getElementById('pickerAddForm');
+  const btn = document.getElementById('pickerAddBtn');
+  if (form.classList.contains('show')) {
+    form.classList.remove('show');
+    btn.style.display = 'block';
+  } else {
+    form.classList.add('show');
+    btn.style.display = 'none';
+  }
+}
+
+function saveNewExerciseFromPicker() {
+  const name = document.getElementById('pickerNewName').value.trim();
+  const muscle = document.getElementById('pickerNewMuscle').value;
+  if (!name) { alert('Vul een naam in.'); return; }
+  if (store.devices.some(d => d.name.toLowerCase() === name.toLowerCase())) { alert('Bestaat al.'); return; }
+  store.devices.push({ name, muscle });
+  persist();
+  renderDeviceList();
+  currentLogMuscle = muscle;
+  renderLogMuscleTabs();
+  currentSelectedExercise = name;
+  document.getElementById('logExerciseLabel').textContent = name;
+  closeExercisePicker();
+  updateLastHint();
+  renderLogSetRows();
+  alert(`"${name}" toegevoegd!`);
+}
+
 /* ---------- Loggen ---------- */
 function populateMuscleSelects() {
   const el = document.getElementById('newDeviceMuscle');
@@ -501,17 +627,22 @@ function renderLogMuscleTabs() {
   wrap.innerHTML = MUSCLE_GROUPS.map(m => `<button class="muscle-tab ${m === currentLogMuscle ? 'active' : ''}" onclick="setLogMuscle('${m}')">${m}</button>`).join('');
   renderLogExerciseSelect();
 }
-function setLogMuscle(m) { currentLogMuscle = m; renderLogMuscleTabs(); }
+function setLogMuscle(m) {
+  currentLogMuscle = m;
+  renderLogMuscleTabs();
+}
 function renderLogExerciseSelect() {
-  const sel = document.getElementById('exerciseSelect');
-  if (!sel) return;
   const filtered = store.devices.filter(d => d.muscle === currentLogMuscle);
-  sel.innerHTML = filtered.map(d => `<option value="${escapeHtml(d.name)}">${escapeHtml(d.name)}</option>`).join('') || '<option value="">Geen oefeningen</option>';
+  if (!filtered.some(d => d.name === currentSelectedExercise)) {
+    currentSelectedExercise = filtered.length ? filtered[0].name : '';
+  }
+  const label = document.getElementById('logExerciseLabel');
+  if (label) label.textContent = currentSelectedExercise || 'Kies oefening...';
   updateLastHint();
   refreshLogRowPlaceholders();
 }
 function updateLastHint() {
-  const ex = document.getElementById('exerciseSelect').value;
+  const ex = currentSelectedExercise;
   const el = document.getElementById('lastHint');
   if (!el) return;
   if (!ex) { el.textContent = ''; return; }
@@ -528,7 +659,7 @@ function updateLastHint() {
   el.textContent = txt;
 }
 function refreshLogRowPlaceholders() {
-  const ex = document.getElementById('exerciseSelect').value;
+  const ex = currentSelectedExercise;
   if (isCardio(ex)) {
     const last = getLastCardio(ex);
     document.querySelectorAll('#logSetRows .set-line:not(.done)').forEach(line => {
@@ -547,7 +678,7 @@ function refreshLogRowPlaceholders() {
   });
 }
 function renderLogSetRows() {
-  const ex = document.getElementById('exerciseSelect').value;
+  const ex = currentSelectedExercise;
   const rows = document.getElementById('logSetRows');
   const label = document.getElementById('logSetsLabel');
   if (!rows || !label) return;
@@ -559,7 +690,7 @@ function renderLogSetRows() {
 function addLogSetRow() {
   const wrap = document.getElementById('logSetRows');
   if (!wrap) return;
-  const ex = document.getElementById('exerciseSelect').value;
+  const ex = currentSelectedExercise;
   const line = document.createElement('div');
   line.className = 'set-line';
   if (isCardio(ex)) {
@@ -588,7 +719,7 @@ function addLogSetRow() {
   wrap.appendChild(line);
 }
 function copyLastInto(btn) {
-  const ex = document.getElementById('exerciseSelect').value;
+  const ex = currentSelectedExercise;
   const last = getLastSet(ex);
   if (!last) { alert('Geen vorige set gevonden voor deze oefening.'); return; }
   const line = btn.parentElement;
@@ -599,7 +730,7 @@ function confirmLogRow(btn) {
   const line = btn.parentElement;
   const w = parseFloat(line.querySelector('.lw').value);
   const reps = parseInt(line.querySelector('.lr').value);
-  const exercise = document.getElementById('exerciseSelect').value;
+  const exercise = currentSelectedExercise;
   const date = document.getElementById('date').value;
   if (!exercise || !date) { alert('Kies oefening en datum.'); return; }
   if (isNaN(w) || isNaN(reps)) { alert('Vul gewicht en reps in.'); return; }
@@ -618,7 +749,7 @@ function confirmLogCardio(btn) {
   const dist = parseFloat(line.querySelector('.ldist').value);
   const incEl = line.querySelector('.linc');
   const inc = incEl ? parseFloat(incEl.value) || null : null;
-  const exercise = document.getElementById('exerciseSelect').value;
+  const exercise = currentSelectedExercise;
   const date = document.getElementById('date').value;
   if (!exercise || !date) { alert('Kies oefening en datum.'); return; }
   if (isNaN(dur) || isNaN(dist)) { alert('Vul duur en afstand in.'); return; }
@@ -734,11 +865,6 @@ function quickAddExercise(context) {
   if (!muscle || !MUSCLE_GROUPS.includes(muscle)) { alert('Ongeldige spiergroep.'); return; }
   store.devices.push({ name: trimmed, muscle });
   persist(); renderDeviceList();
-  if (context === 'log') {
-    currentLogMuscle = muscle; renderLogMuscleTabs();
-    document.getElementById('exerciseSelect').value = trimmed;
-    updateLastHint();
-  }
   alert(`"${trimmed}" toegevoegd onder ${muscle}!`);
 }
 
