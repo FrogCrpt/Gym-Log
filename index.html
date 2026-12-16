@@ -113,7 +113,6 @@
   <div class="tab active" data-tab="log" onclick="switchTab('log')">Loggen</div>
   <div class="tab" data-tab="workout" onclick="switchTab('workout')">Workout</div>
   <div class="tab" data-tab="templates" onclick="switchTab('templates')">Sjablonen</div>
-  <div class="tab" data-tab="body" onclick="switchTab('body')">Lichaam</div>
   <div class="tab" data-tab="profile" onclick="switchTab('profile')">Profiel</div>
 </div>
 
@@ -208,44 +207,7 @@
   </div>
 </div>
 
-<div id="tab-body" style="display:none">
-  <div id="bodyReminder"></div>
-  <h2>Nieuwe meting</h2>
-  <div class="card">
-    <div class="row">
-      <div><label>Datum</label><input type="date" id="bDate"></div>
-      <div><label>Gewicht (kg)</label><input type="number" id="bWeight" inputmode="decimal" step="0.1" placeholder="75.5"></div>
-    </div>
-    <div class="row">
-      <div><label>Vetpercentage (%)</label><input type="number" id="bFat" inputmode="decimal" step="0.1" placeholder="15"></div>
-      <div><label>Taille (cm)</label><input type="number" id="bWaist" inputmode="decimal" step="0.1" placeholder="80"></div>
-    </div>
-    <div class="row">
-      <div><label>Borst (cm)</label><input type="number" id="bChest" inputmode="decimal" step="0.1" placeholder="100"></div>
-      <div><label>Arm (cm)</label><input type="number" id="bArm" inputmode="decimal" step="0.1" placeholder="35"></div>
-      <div><label>Dijbeen (cm)</label><input type="number" id="bThigh" inputmode="decimal" step="0.1" placeholder="55"></div>
-    </div>
-    <button onclick="saveBodyMeasurement()">➕ Meting opslaan</button>
-  </div>
-
-  <h2>Geschiedenis</h2>
-  <div class="card" id="bodyHistory"><p class="muted">Nog geen metingen.</p></div>
-
-  <h2>Progressie</h2>
-  <div class="card">
-    <label>Kies meting</label>
-    <select id="bodyChartSelect" onchange="drawBodyChart()">
-      <option value="weight">Gewicht (kg)</option>
-      <option value="fat">Vetpercentage (%)</option>
-      <option value="waist">Taille (cm)</option>
-      <option value="chest">Borst (cm)</option>
-      <option value="arm">Arm (cm)</option>
-      <option value="thigh">Dijbeen (cm)</option>
-    </select>
-    <canvas id="bodyChart"></canvas>
-  </div>
-</div>
-
+<!-- Profiel-tab nu inclusief Lichaamsprogressie -->
 <div id="tab-profile" style="display:none">
   <h2>Mijn profiel (voor calorieën)</h2>
   <div class="card">
@@ -271,13 +233,49 @@
     <button onclick="saveProfile()">💾 Profiel opslaan</button>
   </div>
 
+  <h2>Lichaamsprogressie</h2>
+  <div id="bodyReminder"></div>
+  <div class="card">
+    <div class="row">
+      <div><label>Datum</label><input type="date" id="bDate"></div>
+      <div><label>Gewicht (kg)</label><input type="number" id="bWeight" inputmode="decimal" step="0.1" placeholder="75.5"></div>
+    </div>
+    <div class="row">
+      <div><label>Vetpercentage (%)</label><input type="number" id="bFat" inputmode="decimal" step="0.1" placeholder="15"></div>
+      <div><label>Taille (cm)</label><input type="number" id="bWaist" inputmode="decimal" step="0.1" placeholder="80"></div>
+    </div>
+    <div class="row">
+      <div><label>Borst (cm)</label><input type="number" id="bChest" inputmode="decimal" step="0.1" placeholder="100"></div>
+      <div><label>Arm (cm)</label><input type="number" id="bArm" inputmode="decimal" step="0.1" placeholder="35"></div>
+      <div><label>Dijbeen (cm)</label><input type="number" id="bThigh" inputmode="decimal" step="0.1" placeholder="55"></div>
+    </div>
+    <button onclick="saveBodyMeasurement()">➕ Meting opslaan</button>
+  </div>
+
+  <h2>Lichaamsgeschiedenis</h2>
+  <div class="card" id="bodyHistory"><p class="muted">Nog geen metingen.</p></div>
+
+  <h2>Lichaamsprogressie grafiek</h2>
+  <div class="card">
+    <label>Kies meting</label>
+    <select id="bodyChartSelect" onchange="drawBodyChart()">
+      <option value="weight">Gewicht (kg)</option>
+      <option value="fat">Vetpercentage (%)</option>
+      <option value="waist">Taille (cm)</option>
+      <option value="chest">Borst (cm)</option>
+      <option value="arm">Arm (cm)</option>
+      <option value="thigh">Dijbeen (cm)</option>
+    </select>
+    <canvas id="bodyChart"></canvas>
+  </div>
+
   <h2>Backup & veiligheid</h2>
   <div class="card" id="backupSection"></div>
 
   <h2>App-info</h2>
   <div class="card">
     <p class="muted" id="swStatus">Service worker status: laden...</p>
-    <p class="muted" style="margin-top:6px">Versie: v10 (lichaamsprogressie)</p>
+    <p class="muted" style="margin-top:6px">Versie: v11 (profiel + lichaam)</p>
   </div>
 </div>
 
@@ -408,19 +406,17 @@ function switchTab(name) {
   document.getElementById('tab-log').style.display = name === 'log' ? 'block' : 'none';
   document.getElementById('tab-workout').style.display = name === 'workout' ? 'block' : 'none';
   document.getElementById('tab-templates').style.display = name === 'templates' ? 'block' : 'none';
-  document.getElementById('tab-body').style.display = name === 'body' ? 'block' : 'none';
   document.getElementById('tab-profile').style.display = name === 'profile' ? 'block' : 'none';
   if (name === 'workout') renderStartSelect();
   if (name === 'templates') { renderTemplateList(); renderDeviceList(); populateMuscleSelects(); }
-  if (name === 'body') { renderBodyReminder(); renderBodyHistory(); drawBodyChart(); }
-  if (name === 'profile') { loadProfile(); renderBackupSection(); updateSwStatus(); }
+  if (name === 'profile') { loadProfile(); renderBodyReminder(); renderBodyHistory(); drawBodyChart(); renderBackupSection(); updateSwStatus(); }
 }
 
 /* ---------- PWA / Service Worker ---------- */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     const swCode = `
-      const CACHE_NAME = 'gymlog-v10';
+      const CACHE_NAME = 'gymlog-v11';
       const URLS = ['./', './index.html', './manifest.json', 'https://cdn.jsdelivr.net/npm/chart.js'];
       self.addEventListener('install', e => {
         e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(URLS).catch(() => {})));
