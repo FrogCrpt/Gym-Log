@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Mijn Gym Log</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#4f8cff">
+<meta name="theme-color" content="#0f1115" id="themeColorMeta">
+<meta name="color-scheme" content="dark light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,101 +14,168 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230f1115'/%3E%3Cpath d='M48 88h12v28H48zm80 0h12v28h-12z' fill='%234f8cff'/%3E%3Cpath d='M64 80h64v44H64z' fill='%234f8cff'/%3E%3Cpath d='M80 60h32v32H80z' fill='%23ffd166'/%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
+  :root {
+    --bg: #0f1115;
+    --bg-card: #1a1e26;
+    --bg-inner: #0f1115;
+    --border: #262b36;
+    --border-input: #333a47;
+    --text: #e6e6e6;
+    --text-muted: #9aa4b2;
+    --text-faint: #6b7280;
+    --accent: #4f8cff;
+    --accent-dark: #3d70d6;
+    --accent-soft: rgba(79,140,255,0.15);
+    --danger: #b33a3a;
+    --danger-text: #ff6b6b;
+    --warn-bg: #3a2e1a;
+    --warn-text: #ffd166;
+    --warn-border: #5a4a2a;
+    --pr-bg: #ffd166;
+    --pr-text: #0f1115;
+    --rm-bg: #1e3a5f;
+    --rm-text: #7fb3ff;
+    --hint-text: #7fb3ff;
+    --done-bg: #2e7d32;
+    --done-text: #81c784;
+    --theme-color: #0f1115;
+    --secondary-bg: #2a303c;
+    --secondary-active: #333a47;
+    --tab-active-bg: #232936;
+    --tab-active-text: #4f8cff;
+  }
+  html[data-theme="light"] {
+    --bg: #f5f7fb;
+    --bg-card: #ffffff;
+    --bg-inner: #f0f3f8;
+    --border: #e2e8f0;
+    --border-input: #cbd5e1;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --text-faint: #94a3b8;
+    --accent: #3b7cff;
+    --accent-dark: #2f63cc;
+    --accent-soft: rgba(59,124,255,0.12);
+    --danger: #dc2626;
+    --danger-text: #dc2626;
+    --warn-bg: #fef3c7;
+    --warn-text: #92400e;
+    --warn-border: #fcd34d;
+    --pr-bg: #f59e0b;
+    --pr-text: #ffffff;
+    --rm-bg: #dbeafe;
+    --rm-text: #1e40af;
+    --hint-text: #1e40af;
+    --done-bg: #16a34a;
+    --done-text: #166534;
+    --theme-color: #f5f7fb;
+    --secondary-bg: #e2e8f0;
+    --secondary-active: #cbd5e1;
+    --tab-active-bg: #e0e7ff;
+    --tab-active-text: #2f63cc;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f1115; color: #e6e6e6; padding: 16px; max-width: 640px; margin: 0 auto; padding-bottom: 90px; padding-top: env(safe-area-inset-top); }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 16px; max-width: 640px; margin: 0 auto; padding-bottom: 90px; padding-top: env(safe-area-inset-top); transition: background 0.2s, color 0.2s; }
+  header.top-bar { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
   h1 { font-size: 1.4rem; margin-bottom: 4px; }
-  h2 { font-size: 1.05rem; margin: 24px 0 10px; color: #9aa4b2; }
-  .card { background: #1a1e26; border-radius: 12px; padding: 14px; margin-bottom: 12px; border: 1px solid #262b36; }
-  label { display: block; font-size: 0.8rem; color: #9aa4b2; margin-bottom: 4px; }
-  input, select { width: 100%; padding: 10px; background: #0f1115; border: 1px solid #333a47; border-radius: 8px; color: #e6e6e6; font-size: 1rem; margin-bottom: 10px; }
-  input:focus, select:focus { outline: 2px solid #4f8cff; border-color: transparent; }
+  h2 { font-size: 1.05rem; margin: 24px 0 10px; color: var(--text-muted); }
+  .theme-toggle { background: var(--secondary-bg); color: var(--text); border: 1px solid var(--border-input); border-radius: 20px; padding: 6px 10px; font-size: 1.1rem; width: auto; cursor: pointer; }
+  .theme-toggle:active { background: var(--secondary-active); }
+  .card { background: var(--bg-card); border-radius: 12px; padding: 14px; margin-bottom: 12px; border: 1px solid var(--border); }
+  label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; }
+  input, select { width: 100%; padding: 10px; background: var(--bg-inner); border: 1px solid var(--border-input); border-radius: 8px; color: var(--text); font-size: 1rem; margin-bottom: 10px; }
+  input:focus, select:focus { outline: 2px solid var(--accent); border-color: transparent; }
   .row { display: flex; gap: 8px; align-items: flex-end; }
   .row > div { flex: 1; }
-  button { width: 100%; padding: 12px; background: #4f8cff; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
-  button:active { background: #3d70d6; }
-  .secondary { background: #2a303c; }
-  .secondary:active { background: #333a47; }
-  .danger { background: #b33a3a; }
+  button { width: 100%; padding: 12px; background: var(--accent); color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+  button:active { background: var(--accent-dark); }
+  .secondary { background: var(--secondary-bg); color: var(--text); }
+  .secondary:active { background: var(--secondary-active); }
+  .danger { background: var(--danger); }
   .small { padding: 6px 10px; font-size: 0.85rem; width: auto; }
-  .plus-btn { width: 44px; height: 44px; padding: 0; font-size: 1.5rem; line-height: 1; flex: none; background: #4f8cff; color: white; border-radius: 8px; margin-bottom: 10px; }
-  .plus-btn:active { background: #3d70d6; }
-  .copy-btn { width: 40px; height: 44px; padding: 0; font-size: 1rem; flex: none; background: #2a303c; color: #4f8cff; border-radius: 8px; margin-bottom: 10px; border: 1px solid #333a47; }
-  .copy-btn:active { background: #333a47; }
-  .pr-badge { display: inline-block; background: #ffd166; color: #0f1115; font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
-  .rm-badge { display: inline-block; background: #1e3a5f; color: #7fb3ff; font-size: 0.7rem; font-weight: 600; padding: 2px 6px; border-radius: 4px; margin-left: 4px; }
-  .log-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #262b36; font-size: 0.9rem; gap: 8px; }
+  .plus-btn { width: 44px; height: 44px; padding: 0; font-size: 1.5rem; line-height: 1; flex: none; background: var(--accent); color: white; border-radius: 8px; margin-bottom: 10px; }
+  .plus-btn:active { background: var(--accent-dark); }
+  .copy-btn { width: 40px; height: 44px; padding: 0; font-size: 1rem; flex: none; background: var(--secondary-bg); color: var(--accent); border-radius: 8px; margin-bottom: 10px; border: 1px solid var(--border-input); }
+  .copy-btn:active { background: var(--secondary-active); }
+  .pr-badge { display: inline-block; background: var(--pr-bg); color: var(--pr-text); font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
+  .rm-badge { display: inline-block; background: var(--rm-bg); color: var(--rm-text); font-size: 0.7rem; font-weight: 600; padding: 2px 6px; border-radius: 4px; margin-left: 4px; }
+  .log-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; gap: 8px; }
   .log-item:last-child { border-bottom: none; }
-  .delete-btn { background: none; border: none; color: #ff6b6b; width: auto; padding: 4px 8px; font-size: 1.1rem; cursor: pointer; }
-  .muted { color: #6b7280; font-size: 0.8rem; }
+  .delete-btn { background: none; border: none; color: var(--danger-text); width: auto; padding: 4px 8px; font-size: 1.1rem; cursor: pointer; }
+  .muted { color: var(--text-faint); font-size: 0.8rem; }
   .toolbar { display: flex; gap: 8px; margin-top: 20px; }
   canvas { margin-top: 10px; max-height: 260px; }
-  .tabs { display: flex; gap: 4px; margin: 16px 0; background: #1a1e26; padding: 6px; border-radius: 10px; flex-wrap: wrap; }
-  .tab { flex: 1; padding: 10px 6px; text-align: center; cursor: pointer; border-radius: 8px; font-size: 0.85rem; color: #9aa4b2; font-weight: 600; min-width: 60px; }
-  .tab.active { background: #4f8cff; color: white; }
+  .tabs { display: flex; gap: 4px; margin: 16px 0; background: var(--bg-card); padding: 6px; border-radius: 10px; border: 1px solid var(--border); }
+  .tab { flex: 1; padding: 10px 6px; text-align: center; cursor: pointer; border-radius: 8px; font-size: 0.85rem; color: var(--text-muted); font-weight: 600; min-width: 60px; transition: background 0.15s; }
+  .tab.active { background: var(--tab-active-bg); color: var(--tab-active-text); box-shadow: inset 0 -2px 0 var(--tab-active-text); }
   .muscle-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-  .muscle-tab { background: #2a303c; color: #cbd5e1; border: 1px solid #333a47; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; cursor: pointer; width: auto; }
-  .muscle-tab.active { background: #4f8cff; color: white; border-color: #4f8cff; }
+  .muscle-tab { background: var(--secondary-bg); color: var(--text); border: 1px solid var(--border-input); padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; cursor: pointer; width: auto; }
+  .muscle-tab.active { background: var(--accent); color: white; border-color: var(--accent); }
   .tpl-card { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .tpl-card strong { font-size: 1rem; }
-  .exercise-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; background: #0f1115; padding: 8px; border-radius: 8px; flex-wrap: wrap; }
+  .exercise-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; background: var(--bg-inner); padding: 8px; border-radius: 8px; flex-wrap: wrap; }
   .exercise-row select, .exercise-row input { margin-bottom: 0; }
   .exercise-row .ex-muscle { width: 100%; margin-bottom: 4px; font-size: 0.85rem; padding: 6px; }
   .exercise-row .ex-name { flex: 2; min-width: 120px; }
   .exercise-row .num { width: 55px; flex: none; }
-  .exercise-row .rm { background: none; border: none; color: #ff6b6b; font-size: 1.1rem; width: auto; padding: 4px 8px; }
-  .wo-ex { background: #0f1115; border-radius: 10px; padding: 12px; margin-bottom: 10px; border: 1px solid #262b36; }
-  .wo-ex.done { opacity: 0.55; border-color: #2e7d32; }
+  .exercise-row .rm { background: none; border: none; color: var(--danger-text); font-size: 1.1rem; width: auto; padding: 4px 8px; }
+  .wo-ex { background: var(--bg-inner); border-radius: 10px; padding: 12px; margin-bottom: 10px; border: 1px solid var(--border); }
+  .wo-ex.done { opacity: 0.55; border-color: var(--done-bg); }
   .wo-ex h3 { font-size: 1rem; margin-bottom: 4px; }
-  .wo-ex .sub { font-size: 0.8rem; color: #9aa4b2; margin-bottom: 8px; }
+  .wo-ex .sub { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; }
   .set-line { display: flex; gap: 6px; align-items: flex-end; margin-bottom: 2px; }
   .set-line > div { flex: 1; }
   .set-line input { margin-bottom: 4px; padding: 8px; font-size: 0.95rem; }
   .set-line .plus-btn, .set-line .copy-btn { height: 38px; width: 40px; margin-bottom: 4px; font-size: 1.2rem; }
-  .set-line.done input { background: #0a0c10; border-color: #2e7d32; color: #81c784; }
-  .set-line.done .plus-btn { background: #2e7d32; }
-  .timer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; padding: 20px; text-align: center; }
+  .set-line.done input { background: var(--bg-inner); border-color: var(--done-bg); color: var(--done-text); }
+  .set-line.done .plus-btn { background: var(--done-bg); }
+  .timer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; padding: 20px; text-align: center; }
   .timer-overlay.hidden { display: none; }
-  .timer-time { font-size: 5rem; font-weight: 700; color: #4f8cff; margin: 10px 0; }
-  .timer-time.done { color: #2e7d32; }
+  .timer-time { font-size: 5rem; font-weight: 700; color: var(--accent); margin: 10px 0; }
+  .timer-time.done { color: var(--done-bg); }
   .timer-label { font-size: 1rem; color: #9aa4b2; margin-bottom: 4px; }
   .timer-buttons { display: flex; gap: 10px; margin-top: 24px; }
   .timer-buttons button { width: auto; padding: 12px 20px; }
   details { margin-top: 10px; }
-  summary { cursor: pointer; font-weight: 700; color: #4f8cff; padding: 6px 0; }
+  summary { cursor: pointer; font-weight: 700; color: var(--accent); padding: 6px 0; }
   .cal-badge { display: inline-block; background: #ff8c42; color: #0f1115; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 12px; margin-top: 6px; }
   .stat-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-  .stat-box { background: #0f1115; border-radius: 8px; padding: 10px; text-align: center; border: 1px solid #262b36; }
-  .stat-box .num { font-size: 1.3rem; font-weight: 700; color: #4f8cff; }
-  .stat-box .lbl { font-size: 0.7rem; color: #9aa4b2; margin-top: 2px; }
-  .hint { font-size: 0.8rem; color: #7fb3ff; margin-top: -6px; margin-bottom: 8px; }
-  .backup-warn { background: #3a2e1a; color: #ffd166; border: 1px solid #5a4a2a; padding: 10px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 10px; }
-  .body-warn { background: #3a2e1a; color: #ffd166; border: 1px solid #5a4a2a; padding: 10px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 10px; }
-  .offline-banner { position: fixed; top: 0; left: 0; right: 0; background: #b33a3a; color: white; font-size: 0.8rem; text-align: center; padding: 6px; z-index: 200; display: none; }
+  .stat-box { background: var(--bg-inner); border-radius: 8px; padding: 10px; text-align: center; border: 1px solid var(--border); }
+  .stat-box .num { font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+  .stat-box .lbl { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+  .hint { font-size: 0.8rem; color: var(--hint-text); margin-top: -6px; margin-bottom: 8px; }
+  .backup-warn, .body-warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); padding: 10px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 10px; }
+  .offline-banner { position: fixed; top: 0; left: 0; right: 0; background: var(--danger); color: white; font-size: 0.8rem; text-align: center; padding: 6px; z-index: 200; display: none; }
   .offline-banner.show { display: block; }
-  .custom-select { width: 100%; padding: 10px 12px; background: #0f1115; border: 1px solid #333a47; border-radius: 8px; color: #e6e6e6; font-size: 1rem; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; min-height: 44px; }
-  .custom-select .arrow { color: #9aa4b2; font-size: 0.9rem; }
-  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 300; display: flex; align-items: flex-end; justify-content: center; }
-  .modal-sheet { background: #1a1e26; width: 100%; max-width: 640px; max-height: 85vh; border-radius: 16px 16px 0 0; display: flex; flex-direction: column; border-top: 1px solid #333a47; }
-  .modal-header { padding: 12px 16px; border-bottom: 1px solid #262b36; display: flex; justify-content: space-between; align-items: center; }
+  .custom-select { width: 100%; padding: 10px 12px; background: var(--bg-inner); border: 1px solid var(--border-input); border-radius: 8px; color: var(--text); font-size: 1rem; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; min-height: 44px; }
+  .custom-select .arrow { color: var(--text-muted); font-size: 0.9rem; }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 300; display: flex; align-items: flex-end; justify-content: center; }
+  .modal-sheet { background: var(--bg-card); width: 100%; max-width: 640px; max-height: 85vh; border-radius: 16px 16px 0 0; display: flex; flex-direction: column; border-top: 1px solid var(--border-input); }
+  .modal-header { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
   .modal-header strong { font-size: 1rem; }
-  .modal-close { background: none; border: none; color: #ff6b6b; font-size: 1.5rem; width: auto; padding: 0 8px; cursor: pointer; }
-  .modal-search { padding: 10px 16px; border-bottom: 1px solid #262b36; }
+  .modal-close { background: none; border: none; color: var(--danger-text); font-size: 1.5rem; width: auto; padding: 0 8px; cursor: pointer; }
+  .modal-search { padding: 10px 16px; border-bottom: 1px solid var(--border); }
   .modal-search input { margin-bottom: 0; }
   .modal-list { overflow-y: auto; flex: 1; padding: 0 16px; }
-  .modal-item { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid #262b36; font-size: 1rem; cursor: pointer; }
-  .modal-item:active { background: #0f1115; }
-  .modal-item .circle { width: 20px; height: 20px; border: 2px solid #9aa4b2; border-radius: 50%; flex: none; }
-  .modal-item.selected .circle { border-color: #4f8cff; background: #4f8cff; }
-  .modal-add { padding: 14px 16px; border-top: 1px solid #262b36; color: #4f8cff; font-weight: 700; cursor: pointer; text-align: center; background: #0f1115; }
-  .add-form { padding: 14px 16px; border-top: 1px solid #262b36; background: #13171f; display: none; }
+  .modal-item { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); font-size: 1rem; cursor: pointer; }
+  .modal-item:active { background: var(--bg-inner); }
+  .modal-item .circle { width: 20px; height: 20px; border: 2px solid var(--text-muted); border-radius: 50%; flex: none; }
+  .modal-item.selected .circle { border-color: var(--accent); background: var(--accent); }
+  .modal-add { padding: 14px 16px; border-top: 1px solid var(--border); color: var(--accent); font-weight: 700; cursor: pointer; text-align: center; background: var(--bg-inner); }
+  .add-form { padding: 14px 16px; border-top: 1px solid var(--border); background: var(--bg-inner); display: none; }
   .add-form.show { display: block; }
 </style>
 </head>
 <body>
 <div class="offline-banner" id="offlineBanner">📴 Offline modus — data wordt lokaal opgeslagen</div>
 
-<h1>💪 Mijn Gym Log</h1>
-<p class="muted">Data blijft lokaal in deze browser.</p>
+<header class="top-bar">
+  <div>
+    <h1>💪 Mijn Gym Log</h1>
+    <p class="muted">Data blijft lokaal in deze browser.</p>
+  </div>
+  <button class="theme-toggle" id="themeToggle" onclick="cycleTheme()" title="Weergave wisselen">🌙</button>
+</header>
 
 <div class="tabs">
   <div class="tab active" data-tab="log" onclick="switchTab('log')">Loggen</div>
@@ -207,7 +275,6 @@
   </div>
 </div>
 
-<!-- Profiel-tab nu inclusief Lichaamsprogressie -->
 <div id="tab-profile" style="display:none">
   <h2>Mijn profiel (voor calorieën)</h2>
   <div class="card">
@@ -230,7 +297,7 @@
       <option value="5.0" selected>Normaal (5.0 MET)</option>
       <option value="6.0">Intensief (6.0 MET)</option>
     </select>
-    <button onclick="saveProfile()">💾 Profiel opslaan</button>
+    <button class="secondary" onclick="saveProfile()">💾 Profiel opslaan</button>
   </div>
 
   <h2>Lichaamsprogressie</h2>
@@ -249,7 +316,7 @@
       <div><label>Arm (cm)</label><input type="number" id="bArm" inputmode="decimal" step="0.1" placeholder="35"></div>
       <div><label>Dijbeen (cm)</label><input type="number" id="bThigh" inputmode="decimal" step="0.1" placeholder="55"></div>
     </div>
-    <button onclick="saveBodyMeasurement()">➕ Meting opslaan</button>
+    <button class="secondary" onclick="saveBodyMeasurement()">➕ Meting opslaan</button>
   </div>
 
   <h2>Lichaamsgeschiedenis</h2>
@@ -275,7 +342,7 @@
   <h2>App-info</h2>
   <div class="card">
     <p class="muted" id="swStatus">Service worker status: laden...</p>
-    <p class="muted" style="margin-top:6px">Versie: v11 (profiel + lichaam)</p>
+    <p class="muted" style="margin-top:6px">Versie: v12 (light/dark + rustiger thema)</p>
   </div>
 </div>
 
@@ -316,8 +383,9 @@
 
 <script>
 const STORAGE_KEY = 'gymlog_v6';
-const store = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || { entries: [], templates: [], active: null, devices: [], profile: null, lastBackup: null, body: [] };
+const store = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || { entries: [], templates: [], active: null, devices: [], profile: null, lastBackup: null, body: [], themePref: 'auto' };
 if (!store.body) store.body = [];
+if (!store.themePref) store.themePref = 'auto';
 let data = store.entries;
 let templates = store.templates;
 let activeWorkout = store.active;
@@ -398,6 +466,44 @@ function persist() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
 }
 
+/* ---------- Theme ---------- */
+const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+function applyTheme() {
+  let mode = store.themePref || 'auto';
+  let effective = mode;
+  if (mode === 'auto') effective = prefersLight ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', effective === 'light' ? 'light' : 'dark');
+  const meta = document.getElementById('themeColorMeta');
+  if (meta) meta.setAttribute('content', effective === 'light' ? '#f5f7fb' : '#0f1115');
+  const btn = document.getElementById('themeToggle');
+  if (btn) btn.textContent = mode === 'auto' ? '🔄' : (mode === 'light' ? '☀️' : '🌙');
+}
+function cycleTheme() {
+  const order = ['auto', 'light', 'dark'];
+  const i = order.indexOf(store.themePref || 'auto');
+  store.themePref = order[(i + 1) % order.length];
+  persist(); applyTheme();
+  drawChart(); drawBodyChart();
+}
+if (window.matchMedia) {
+  window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+    if ((store.themePref || 'auto') === 'auto') { applyTheme(); drawChart(); drawBodyChart(); }
+  });
+}
+applyTheme();
+
+/* ---------- Chart kleuren ---------- */
+function chartColors() {
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  return {
+    accent: '#4f8cff',
+    accentFill: isLight ? 'rgba(59,124,255,0.12)' : 'rgba(79,140,255,0.15)',
+    yellow: '#ffd166',
+    tick: isLight ? '#64748b' : '#9aa4b2',
+    grid: isLight ? '#e2e8f0' : '#262b36'
+  };
+}
+
 document.getElementById('date').value = new Date().toISOString().slice(0,10);
 document.getElementById('bDate').value = new Date().toISOString().slice(0,10);
 
@@ -407,6 +513,7 @@ function switchTab(name) {
   document.getElementById('tab-workout').style.display = name === 'workout' ? 'block' : 'none';
   document.getElementById('tab-templates').style.display = name === 'templates' ? 'block' : 'none';
   document.getElementById('tab-profile').style.display = name === 'profile' ? 'block' : 'none';
+  document.getElementById('weekSummary').style.display = name === 'log' ? 'block' : 'none';
   if (name === 'workout') renderStartSelect();
   if (name === 'templates') { renderTemplateList(); renderDeviceList(); populateMuscleSelects(); }
   if (name === 'profile') { loadProfile(); renderBodyReminder(); renderBodyHistory(); drawBodyChart(); renderBackupSection(); updateSwStatus(); }
@@ -416,41 +523,27 @@ function switchTab(name) {
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     const swCode = `
-      const CACHE_NAME = 'gymlog-v11';
+      const CACHE_NAME = 'gymlog-v12';
       const URLS = ['./', './index.html', './manifest.json', 'https://cdn.jsdelivr.net/npm/chart.js'];
-      self.addEventListener('install', e => {
-        e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(URLS).catch(() => {})));
-        self.skipWaiting();
-      });
-      self.addEventListener('activate', e => {
-        e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))));
-        self.clients.claim();
-      });
+      self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(URLS).catch(() => {}))); self.skipWaiting(); });
+      self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))); self.clients.claim(); });
       self.addEventListener('fetch', e => {
         if (e.request.method !== 'GET') return;
-        e.respondWith(
-          caches.match(e.request).then(cached => {
-            const fetchPromise = fetch(e.request).then(resp => {
-              if (resp && resp.status === 200 && resp.type === 'basic') {
-                const clone = resp.clone();
-                caches.open(CACHE_NAME).then(c => c.put(e.request, clone));
-              }
-              return resp;
-            }).catch(() => cached);
-            return cached || fetchPromise;
-          })
-        );
+        e.respondWith(caches.match(e.request).then(cached => {
+          const fetchPromise = fetch(e.request).then(resp => {
+            if (resp && resp.status === 200 && resp.type === 'basic') { const clone = resp.clone(); caches.open(CACHE_NAME).then(c => c.put(e.request, clone)); }
+            return resp;
+          }).catch(() => cached);
+          return cached || fetchPromise;
+        }));
       });
     `;
     const blob = new Blob([swCode], { type: 'application/javascript' });
-    navigator.serviceWorker.register(URL.createObjectURL(blob)).then(reg => {
-      window._swReg = reg;
-    }).catch(err => console.warn('SW failed', err));
+    navigator.serviceWorker.register(URL.createObjectURL(blob)).then(reg => { window._swReg = reg; }).catch(err => console.warn('SW failed', err));
   });
 }
 function updateSwStatus() {
-  const el = document.getElementById('swStatus');
-  if (!el) return;
+  const el = document.getElementById('swStatus'); if (!el) return;
   if ('serviceWorker' in navigator) {
     if (navigator.serviceWorker.controller) el.textContent = '✅ Offline-modus actief — je kunt de app ook zonder internet gebruiken.';
     else if (window._swReg) el.textContent = '⏳ Service worker wordt geïnstalleerd...';
@@ -482,49 +575,23 @@ function manualExport() { const now = new Date(); const stamp = now.toISOString(
 function autoExport() { const now = new Date(); const stamp = now.toISOString().slice(0,10) + '-' + String(now.getHours()).padStart(2,'0') + String(now.getMinutes()).padStart(2,'0'); doExport(`gymlog-auto-${stamp}.json`); }
 
 /* ---------- Lichaamsprogressie ---------- */
-function getLastBodyDate() {
-  if (!store.body || !store.body.length) return null;
-  const sorted = [...store.body].sort((a,b) => b.date.localeCompare(a.date));
-  return sorted[0].date;
-}
-function daysSinceLastBody() {
-  const d = getLastBodyDate();
-  if (!d) return null;
-  const last = new Date(d + 'T00:00:00');
-  return Math.floor((Date.now() - last.getTime()) / (1000 * 60 * 60 * 24));
-}
+function getLastBodyDate() { if (!store.body || !store.body.length) return null; const sorted = [...store.body].sort((a,b) => b.date.localeCompare(a.date)); return sorted[0].date; }
+function daysSinceLastBody() { const d = getLastBodyDate(); if (!d) return null; const last = new Date(d + 'T00:00:00'); return Math.floor((Date.now() - last.getTime()) / (1000 * 60 * 60 * 24)); }
 function renderBodyReminder() {
   const el = document.getElementById('bodyReminder'); if (!el) return;
   const days = daysSinceLastBody();
-  if (days === null) {
-    el.innerHTML = `<div class="body-warn">📏 Je hebt nog geen lichaamsmeting gelogd. Voeg je eerste meting toe om je progressie te volgen!</div>`;
-  } else if (days >= 30) {
-    el.innerHTML = `<div class="body-warn">⏰ Het is ${days} dagen geleden sinds je laatste meting. Tijd voor een nieuwe maandelijkse update!</div>`;
-  } else if (days >= 25) {
-    el.innerHTML = `<div class="body-warn">📅 Bijna een maand sinds je laatste meting (${days} dagen). Plan een update in!</div>`;
-  } else {
-    el.innerHTML = `<p class="muted" style="margin-bottom:10px">Laatste meting: ${days === 0 ? 'vandaag' : days + ' dag(en) geleden'} (${getLastBodyDate()}).</p>`;
-  }
+  if (days === null) el.innerHTML = `<div class="body-warn">📏 Je hebt nog geen lichaamsmeting gelogd. Voeg je eerste meting toe om je progressie te volgen!</div>`;
+  else if (days >= 30) el.innerHTML = `<div class="body-warn">⏰ Het is ${days} dagen geleden sinds je laatste meting. Tijd voor een nieuwe maandelijkse update!</div>`;
+  else if (days >= 25) el.innerHTML = `<div class="body-warn">📅 Bijna een maand sinds je laatste meting (${days} dagen). Plan een update in!</div>`;
+  else el.innerHTML = `<p class="muted" style="margin-bottom:10px">Laatste meting: ${days === 0 ? 'vandaag' : days + ' dag(en) geleden'} (${getLastBodyDate()}).</p>`;
 }
 function saveBodyMeasurement() {
   const date = document.getElementById('bDate').value;
   if (!date) { alert('Kies een datum.'); return; }
-  const entry = {
-    id: Date.now() + Math.random(),
-    date,
-    weight: parseFloat(document.getElementById('bWeight').value) || null,
-    fat: parseFloat(document.getElementById('bFat').value) || null,
-    waist: parseFloat(document.getElementById('bWaist').value) || null,
-    chest: parseFloat(document.getElementById('bChest').value) || null,
-    arm: parseFloat(document.getElementById('bArm').value) || null,
-    thigh: parseFloat(document.getElementById('bThigh').value) || null
-  };
+  const entry = { id: Date.now() + Math.random(), date, weight: parseFloat(document.getElementById('bWeight').value) || null, fat: parseFloat(document.getElementById('bFat').value) || null, waist: parseFloat(document.getElementById('bWaist').value) || null, chest: parseFloat(document.getElementById('bChest').value) || null, arm: parseFloat(document.getElementById('bArm').value) || null, thigh: parseFloat(document.getElementById('bThigh').value) || null };
   if (!entry.weight && !entry.fat && !entry.waist && !entry.chest && !entry.arm && !entry.thigh) { alert('Vul minstens één meting in.'); return; }
   store.body.push(entry);
-  if (entry.weight) {
-    if (!store.profile) store.profile = { weight: null, height: null, age: null, gender: 'm', met: 5.0 };
-    store.profile.weight = entry.weight;
-  }
+  if (entry.weight) { if (!store.profile) store.profile = { weight: null, height: null, age: null, gender: 'm', met: 5.0 }; store.profile.weight = entry.weight; }
   persist();
   ['bWeight','bFat','bWaist','bChest','bArm','bThigh'].forEach(id => document.getElementById(id).value = '');
   renderBodyReminder(); renderBodyHistory(); drawBodyChart();
@@ -545,25 +612,18 @@ function renderBodyHistory() {
     return `<div class="log-item"><span>${e.date}</span><span>${parts.join(' · ')} <button class="delete-btn" onclick="deleteBodyEntry(${e.id})">✕</button></span></div>`;
   }).join('');
 }
-function deleteBodyEntry(id) {
-  if (!confirm('Meting verwijderen?')) return;
-  store.body = store.body.filter(e => e.id !== id);
-  persist(); renderBodyReminder(); renderBodyHistory(); drawBodyChart();
-}
+function deleteBodyEntry(id) { if (!confirm('Meting verwijderen?')) return; store.body = store.body.filter(e => e.id !== id); persist(); renderBodyReminder(); renderBodyHistory(); drawBodyChart(); }
 function drawBodyChart() {
-  const sel = document.getElementById('bodyChartSelect'); const canvas = document.getElementById('bodyChart');
-  if (!sel || !canvas) return;
-  const key = sel.value; const ctx = canvas.getContext('2d');
-  if (bodyChart) bodyChart.destroy();
-  const items = store.body.filter(e => e[key]).sort((a,b) => a.date.localeCompare(b.date));
-  if (!items.length) return;
-  const labels = items.map(e => e.date);
-  const vals = items.map(e => e[key]);
+  const sel = document.getElementById('bodyChartSelect'); const canvas = document.getElementById('bodyChart'); if (!sel || !canvas) return;
+  const key = sel.value; const ctx = canvas.getContext('2d'); if (bodyChart) bodyChart.destroy();
+  const items = store.body.filter(e => e[key]).sort((a,b) => a.date.localeCompare(b.date)); if (!items.length) return;
+  const labels = items.map(e => e.date); const vals = items.map(e => e[key]);
   const labelsMap = { weight: 'Gewicht (kg)', fat: 'Vetpercentage (%)', waist: 'Taille (cm)', chest: 'Borst (cm)', arm: 'Arm (cm)', thigh: 'Dijbeen (cm)' };
+  const c = chartColors();
   bodyChart = new Chart(ctx, {
     type: 'line',
-    data: { labels, datasets: [{ label: labelsMap[key] || key, data: vals, borderColor: '#4f8cff', backgroundColor: 'rgba(79,140,255,0.15)', fill: true, tension: 0.25, pointRadius: 4, pointBackgroundColor: '#4f8cff' }]},
-    options: { responsive: true, plugins: { legend: { labels: { color: '#e6e6e6' } } }, scales: { x: { ticks: { color: '#9aa4b2' }, grid: { color: '#262b36' } }, y: { ticks: { color: '#9aa4b2' }, grid: { color: '#262b36' }, beginAtZero: false } } }
+    data: { labels, datasets: [{ label: labelsMap[key] || key, data: vals, borderColor: c.accent, backgroundColor: c.accentFill, fill: true, tension: 0.25, pointRadius: 4, pointBackgroundColor: c.accent }]},
+    options: { responsive: true, plugins: { legend: { labels: { color: c.tick } } }, scales: { x: { ticks: { color: c.tick }, grid: { color: c.grid } }, y: { ticks: { color: c.tick }, grid: { color: c.grid }, beginAtZero: false } } }
   });
 }
 
@@ -701,10 +761,11 @@ function drawChart() {
   const exercise = sel.value; const ctx = canvas.getContext('2d'); if (chart) chart.destroy(); if (!exercise) return;
   const byDate = {}; data.filter(e => e.exercise === exercise && e.type !== 'cardio').forEach(e => { const rm = epley1RM(e.weight, e.reps); if (!byDate[e.date] || rm > byDate[e.date].rm) byDate[e.date] = { w: e.weight, rm }; });
   const dates = Object.keys(byDate).sort(); const weights = dates.map(d => byDate[d].w); const rms = dates.map(d => byDate[d].rm);
+  const c = chartColors();
   chart = new Chart(ctx, { type: 'line', data: { labels: dates, datasets: [
-    { label: `${exercise} (kg)`, data: weights, borderColor: '#4f8cff', backgroundColor: 'rgba(79,140,255,0.15)', fill: true, tension: 0.25, pointRadius: 4, pointBackgroundColor: '#4f8cff' },
-    { label: `1RM schatting (kg)`, data: rms, borderColor: '#ffd166', backgroundColor: 'transparent', borderDash: [5,4], tension: 0.25, pointRadius: 3, pointBackgroundColor: '#ffd166' }
-  ]}, options: { responsive: true, plugins: { legend: { labels: { color: '#e6e6e6' } } }, scales: { x: { ticks: { color: '#9aa4b2' }, grid: { color: '#262b36' } }, y: { ticks: { color: '#9aa4b2' }, grid: { color: '#262b36' }, beginAtZero: false } } } });
+    { label: `${exercise} (kg)`, data: weights, borderColor: c.accent, backgroundColor: c.accentFill, fill: true, tension: 0.25, pointRadius: 4, pointBackgroundColor: c.accent },
+    { label: `1RM schatting (kg)`, data: rms, borderColor: c.yellow, backgroundColor: 'transparent', borderDash: [5,4], tension: 0.25, pointRadius: 3, pointBackgroundColor: c.yellow }
+  ]}, options: { responsive: true, plugins: { legend: { labels: { color: c.tick } } }, scales: { x: { ticks: { color: c.tick }, grid: { color: c.grid } }, y: { ticks: { color: c.tick }, grid: { color: c.grid }, beginAtZero: false } } } });
 }
 
 /* ---------- Apparaten ---------- */
@@ -712,7 +773,7 @@ function renderDeviceList() {
   const el = document.getElementById('deviceList'); if (!el) return;
   if (!store.devices.length) { el.innerHTML = '<p class="muted">Geen oefeningen.</p>'; return; }
   let html = '';
-  MUSCLE_GROUPS.forEach(mg => { const list = store.devices.filter(d => d.muscle === mg); if (!list.length) return; html += `<div class="muted" style="margin-top:10px; font-weight:700; color:#4f8cff">${mg} (${list.length})</div>`; html += list.map(d => { const idx = store.devices.indexOf(d); return `<div class="log-item"><span>${escapeHtml(d.name)}</span><button class="delete-btn" onclick="removeDevice(${idx})">✕</button></div>`; }).join(''); });
+  MUSCLE_GROUPS.forEach(mg => { const list = store.devices.filter(d => d.muscle === mg); if (!list.length) return; html += `<div class="muted" style="margin-top:10px; font-weight:700; color:var(--accent)">${mg} (${list.length})</div>`; html += list.map(d => { const idx = store.devices.indexOf(d); return `<div class="log-item"><span>${escapeHtml(d.name)}</span><button class="delete-btn" onclick="removeDevice(${idx})">✕</button></div>`; }).join(''); });
   el.innerHTML = html;
 }
 function addDevice() { const input = document.getElementById('newDeviceName'); const name = input.value.trim(); const muscle = document.getElementById('newDeviceMuscle').value; if (!name) return; if (store.devices.some(d => d.name.toLowerCase() === name.toLowerCase())) { alert('Bestaat al.'); return; } store.devices.push({ name, muscle }); input.value = ''; persist(); renderDeviceList(); renderLogExerciseSelect(); alert(`"${name}" toegevoegd onder ${muscle}!`); }
@@ -803,7 +864,7 @@ function exportData() { doExport(`gymlog-backup-${new Date().toISOString().slice
 function importData(ev) {
   const file = ev.target.files[0]; if (!file) return;
   const reader = new FileReader(); reader.onload = e => {
-    try { const imported = JSON.parse(e.target.result); if (!confirm('Dit vervangt je data. Doorgaan?')) return; if (imported.entries) { data = imported.entries; templates = imported.templates || []; activeWorkout = imported.active || null; store.devices = imported.devices || DEFAULT_DEVICES; store.profile = imported.profile || null; store.lastBackup = imported.lastBackup || Date.now(); store.body = imported.body || []; } else if (Array.isArray(imported)) { data = imported; templates = []; activeWorkout = null; store.devices = DEFAULT_DEVICES; } else { throw new Error('Onbekend'); } persist(); renderAll(); renderTemplateList(); renderStartSelect(); alert('Gelukt!'); } catch (err) { alert('Mislukt: ' + err.message); }
+    try { const imported = JSON.parse(e.target.result); if (!confirm('Dit vervangt je data. Doorgaan?')) return; if (imported.entries) { data = imported.entries; templates = imported.templates || []; activeWorkout = imported.active || null; store.devices = imported.devices || DEFAULT_DEVICES; store.profile = imported.profile || null; store.lastBackup = imported.lastBackup || Date.now(); store.body = imported.body || []; store.themePref = imported.themePref || 'auto'; } else if (Array.isArray(imported)) { data = imported; templates = []; activeWorkout = null; store.devices = DEFAULT_DEVICES; } else { throw new Error('Onbekend'); } persist(); applyTheme(); renderAll(); renderTemplateList(); renderStartSelect(); alert('Gelukt!'); } catch (err) { alert('Mislukt: ' + err.message); }
   }; reader.readAsText(file);
 }
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
